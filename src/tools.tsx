@@ -30,6 +30,12 @@ const URLCleaner = lazy(() => import("./url-cleaner"));
 const Whiteboard = lazy(() => import("./whiteboard"));
 const Playground = lazy(() => import("./playground"));
 const TypingRace = lazy(() => import("./typing-race"));
+const IPExplorer = lazy(() =>
+  import("./network-tools").then((m) => ({ default: m.IPExplorer })),
+);
+const WiFiSpeedTest = lazy(() =>
+  import("./network-tools").then((m) => ({ default: m.WiFiSpeedTest })),
+);
 const Graph = lazy(() => import("./graph"));
 const record = (name: string, value: string, extra: any = {}) =>
   store.create("record", { name, value, ...extra });
@@ -1588,6 +1594,18 @@ function Speech() {
 }
 export default function Tools({ id }: { id: string; prefs: any }) {
   switch (id) {
+    case "ip":
+      return (
+        <Suspense fallback={<div className="panel">Opening IP Explorer…</div>}>
+          <IPExplorer />
+        </Suspense>
+      );
+    case "wifi-speed":
+      return (
+        <Suspense fallback={<div className="panel">Opening speed test…</div>}>
+          <WiFiSpeedTest />
+        </Suspense>
+      );
     case "whiteboard":
       return (
         <Suspense fallback={<div className="panel">Opening whiteboard…</div>}>

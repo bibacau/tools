@@ -14,6 +14,12 @@ const certificate = output.match(
   /certificate SHA-256 digest: ([a-f0-9]+)/,
 )?.[1];
 if (!certificate) throw Error("APK signature verification failed");
+const originalCertificate =
+  "86ab1eb2cc8283741b3c0c584ab8175eff868ab87689edf9d253622b884b431f";
+if (certificate !== originalCertificate)
+  throw Error(
+    "Signing identity differs from the installed Personal OS app. Refusing to replace its APK.",
+  );
 const apk = await readFile(apkPath);
 await mkdir("downloads", { recursive: true });
 await writeFile("downloads/personal-os.apk", apk);
@@ -22,8 +28,8 @@ await writeFile(
   JSON.stringify(
     {
       name: "Personal OS",
-      version: "1.1.0",
-      versionCode: 3,
+      version: "1.2.0",
+      versionCode: 4,
       packageId: "com.bibacau.personalos",
       minAndroid: "7.0",
       minSdk: 24,

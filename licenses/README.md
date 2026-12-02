@@ -9,3 +9,5 @@ ONNX Runtime Web 1.21.0 is MIT licensed (Microsoft); fflate is MIT licensed. Rea
 The Android edition uses Capacitor core/Android/CLI and Filesystem/Share plugins under the MIT license. The Gradle wrapper is Apache-2.0. Android SDK/JDK/Gradle are build prerequisites and retain their upstream licenses; they are not bundled in the APK. The APK includes the corresponding web/native application code built from this repository; signing secrets are not part of corresponding source.
 
 Whiteboard, Playground and Typing Race add Fabric.js, CodeMirror/react-codemirror, jsPDF, ws and Prettier, all MIT licensed. Their copyright and permission notices are retained in [new-tools.txt](new-tools.txt).
+
+The network-tool world map is generated from public-domain Natural Earth geography via world-atlas. Build-tool notices and source attribution are in [network-tools.txt](network-tools.txt). Public Cloudflare/ipapi.co endpoints are services, not bundled SDKs; their own terms and limits apply.

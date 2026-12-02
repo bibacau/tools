@@ -13,8 +13,26 @@ import {
   Mic,
   PenTool,
   Code2,
+  Wifi,
+  Globe,
 } from "lucide-react";
 export const tools = [
+  {
+    id: "wifi-speed",
+    name: "Wi-Fi Speed Test",
+    description: "WiFi internet speed: download, upload, latency and jitter.",
+    icon: Wifi,
+    color: "teal",
+    category: "Utilities",
+  },
+  {
+    id: "ip",
+    name: "IP Explorer",
+    description: "Find my IP, VPN location, country and network details.",
+    icon: Globe,
+    color: "blue",
+    category: "Utilities",
+  },
   {
     id: "whiteboard",
     name: "Whiteboard",
@@ -114,7 +132,8 @@ export const tools = [
   {
     id: "wpm",
     name: "Typing Test",
-    description: "Typing race with friends or a computer, plus solo WPM practice.",
+    description:
+      "Typing race with friends or a computer, plus solo WPM practice.",
     icon: Keyboard,
     color: "teal",
     category: "Play & Practice",

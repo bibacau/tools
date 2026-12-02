@@ -112,6 +112,32 @@ try {
     .getByRole("log")
     .filter({ hasText: "Hello from your sandbox!" })
     .waitFor();
+  await page.route("https://ipapi.co/**", (route) =>
+    route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      headers: { "Access-Control-Allow-Origin": "*" },
+      body: JSON.stringify({
+        ip: "8.8.8.8",
+        country_name: "United States",
+        city: "Mountain View",
+        latitude: 37.4056,
+        longitude: -122.0775,
+        org: "GOOGLE",
+      }),
+    }),
+  );
+  await page.goto("http://127.0.0.1:8006/ip");
+  await page.getByLabel("Password", { exact: true }).fill("Forest88");
+  await page.getByRole("button", { name: "Unlock workspace" }).click();
+  await page
+    .getByRole("button", { name: "Grab my public IP", exact: true })
+    .click();
+  await page
+    .getByRole("status")
+    .filter({ hasText: "Lookup complete" })
+    .waitFor();
+  await page.getByTestId("ip-map-marker").waitFor();
   assert.equal(api.length, 0, "Native edition made an API request");
   assert.equal(
     await page.evaluate(
@@ -124,7 +150,7 @@ try {
     fullPage: true,
   });
   console.log(
-    "Standalone mobile browser: account, lock/unlock, reload persistence, zero API requests, Back navigation, whiteboard editing, Playground execution and mobile layout passed.",
+    "Standalone mobile browser: account, lock/unlock, reload persistence, zero API requests, Back navigation, whiteboard editing, Playground execution, IP lookup with a fixture provider, bundled map and mobile layout passed.",
   );
 } finally {
   await browser.close();

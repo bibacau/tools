@@ -41,7 +41,7 @@ function App() {
     [password, setPassword] = useState(""),
     [error, setError] = useState(""),
     [page, setPage] = useState(
-      ["ip", "currency"].includes(location.pathname.slice(1))
+      ["currency"].includes(location.pathname.slice(1))
         ? "all"
         : location.pathname.slice(1) || "dashboard",
     ),

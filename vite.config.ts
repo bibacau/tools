@@ -52,7 +52,7 @@ export default defineConfig({
               "Content-Security-Policy",
               "default-src 'self';script-src 'self' 'unsafe-eval' blob: 'sha256-" +
                 hash +
-                "';style-src 'self' 'unsafe-inline';img-src 'self' data: blob:;connect-src 'self' ws: wss: https://staticimgly.com;worker-src 'self' blob:",
+                "';style-src 'self' 'unsafe-inline';img-src 'self' data: blob:;connect-src 'self' ws: wss: https://staticimgly.com https://ipapi.co https://speed.cloudflare.com;worker-src 'self' blob:",
             );
           next();
         });
@@ -63,6 +63,7 @@ export default defineConfig({
       disable: nativeBuild,
       registerType: "prompt",
       includeAssets: [
+        "network/world-map.json",
         "playground-preview.html",
         "icon.svg",
         "icon-192.png",

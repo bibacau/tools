@@ -2312,3 +2312,144 @@ footer button {
   margin: 0;
   min-width: 0;
 }
+
+/* Frontend-only network tools share the active theme. */
+.network-tool {
+  min-width: 0;
+}
+.network-tool form {
+  margin: 20px 0;
+}
+.network-tool .actions {
+  flex-wrap: wrap;
+}
+.network-notice {
+  padding: 14px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--muted);
+}
+.network-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+  margin: 20px 0;
+}
+.network-facts > div {
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px;
+}
+.network-facts dt {
+  color: var(--muted);
+  font-size: 12px;
+  margin-bottom: 8px;
+}
+.network-facts dd {
+  margin: 0;
+  overflow-wrap: anywhere;
+  line-height: 1.5;
+}
+.network-map-panel {
+  margin: 24px 0;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 14px;
+}
+.network-map-panel .actions {
+  margin-bottom: 12px;
+}
+.network-map-panel small {
+  display: block;
+  color: var(--muted);
+  margin-top: 10px;
+  line-height: 1.6;
+}
+.network-map {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2;
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  touch-action: none;
+  cursor: grab;
+}
+.network-map:active {
+  cursor: grabbing;
+}
+.network-land {
+  fill: var(--text);
+  fill-opacity: 0.15;
+  stroke: var(--text);
+  stroke-opacity: 0.3;
+  stroke-width: 0.5px;
+}
+.network-pin {
+  fill: var(--accent);
+}
+.network-pin-halo {
+  fill: var(--accent);
+  fill-opacity: 0.3;
+}
+.network-raw {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 400px;
+  overflow: auto;
+  padding: 16px;
+  background: var(--bg);
+  border-radius: 8px;
+}
+.network-long {
+  display: block;
+  overflow-wrap: anywhere;
+  margin-top: 12px;
+}
+.network-metrics {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 24px 0;
+}
+.network-metrics > div {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  padding: 20px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  min-width: 0;
+}
+.network-metrics strong {
+  font-size: clamp(20px, 3vw, 40px);
+  color: var(--accent);
+  overflow-wrap: anywhere;
+}
+.network-metrics span,
+.network-metrics small {
+  color: var(--muted);
+}
+.network-tool progress {
+  width: 100%;
+  margin-top: 12px;
+  accent-color: var(--accent);
+}
+.network-tool details {
+  margin: 18px 0;
+}
+.network-tool summary {
+  cursor: pointer;
+}
+@media (max-width: 640px) {
+  .network-metrics {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .network-facts {
+    grid-template-columns: 1fr;
+  }
+  .network-map-panel {
+    padding: 10px;
+  }
+}
