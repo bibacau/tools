@@ -9,7 +9,7 @@
       content="Download Personal OS for Android. A private, local-first toolkit for notes, images, links and a little bit of play."
     />
     <link rel="icon" href="assets/icon.png" />
-    <title>Personal OS for Android — Your own little corner.</title>
+    <title>Personal OS Next for Android — Your own little corner.</title>
     <link rel="stylesheet" href="style.css" />
   </head>
   <body>
@@ -30,15 +30,15 @@
           </p>
           <h1>A little more useful.<br />A lot more <em>yours.</em></h1>
           <p class="intro">
-            Meet Personal OS for Android. Notes, images, clean links, and
+            Meet Personal OS Next for Android. Notes, images, clean links, and
             everyday little tools — together in a cozy, private workspace that
             goes wherever you do.
           </p>
           <div class="download-row">
             <a
               class="download"
-              href="personal-os.apk?v=1.1.0"
-              download="personal-os.apk"
+              href="personal-os-next.apk?v=1.2.0"
+              download="personal-os-next.apk"
               >↓ &nbsp; Download for Android</a
             ><span class="free"
               >Free & open source<br /><small
@@ -47,12 +47,29 @@
             >
           </div>
           <p class="release">
-            <span id="version">Version 1.1.0</span> · Android 7.0+ ·
+            <span id="version">Version 1.2.0</span> · Android 7.0+ ·
             <span id="size">Signed APK</span>
           </p>
           <p class="not-play">
-            Direct APK installation · not a Google Play listing
+            Personal OS Next · separate installation · Android 7.0+
           </p>
+          <div class="migration-note">
+            <strong>A new app that keeps your old one safe.</strong>
+            <p>
+              Personal OS Next installs alongside the original Personal OS. It
+              starts with a fresh workspace; your old app and its data stay
+              untouched.
+            </p>
+            <p>
+              To move saved data, open Settings → Export data in the old app,
+              then Settings → Import backup in Next.
+            </p>
+            <a
+              href="legacy/personal-os-1.1.0.apk"
+              download="personal-os-1.1.0.apk"
+              >Download the original 1.1.0 APK</a
+            >
+          </div>
         </div>
         <div class="phone" aria-label="Personal OS app preview">
           <div class="speaker"></div>
@@ -68,7 +85,7 @@
             </p>
             <div class="mini-search">⌕ &nbsp; What would you like to do?</div>
             <div class="mini-stats">
-              <b>14 <small>handy tools</small></b
+              <b>16 <small>handy tools</small></b
               ><b>100% <small>your space</small></b>
             </div>
             <h3>Your everyday toolkit</h3>
@@ -94,7 +111,7 @@
         </div>
       </section>
       <div class="trust-strip">
-        <span>◈ &nbsp; Works offline from first launch</span
+        <span>◈ &nbsp; Everyday tools work offline</span
         ><span>⌂ &nbsp; Local data, no required server</span
         ><span>✧ &nbsp; Dark, light & cozy forest themes</span>
       </div>
@@ -112,7 +129,8 @@
             <span class="feature-icon">✎</span>
             <h3>Capture a thought</h3>
             <p>
-              Rich notes, folders, tags, transcripts, infinite whiteboards and private local backups.
+              Rich notes, folders, tags, transcripts, infinite whiteboards and
+              private local backups.
             </p>
             <small>Notes · Whiteboard · Speech transcripts</small>
           </article>
@@ -120,7 +138,8 @@
             <span class="feature-icon">▧</span>
             <h3>Make it your own</h3>
             <p>
-              Convert image formats, clean tracking links and create HTML/CSS/JS projects locally.
+              Convert image formats, clean tracking links and create HTML/CSS/JS
+              projects locally.
             </p>
             <small>Images · URL Cleaner · HTML/CSS Playground</small>
           </article>
@@ -128,17 +147,18 @@
             <span class="feature-icon">⇄</span>
             <h3>Find your answer</h3>
             <p>
-              Instant conversions, safe mathematical graphs and saved
-              configurations.
+              Conversions, graphs, a real internet speed test and approximate IP
+              locations on a world map.
             </p>
-            <small>Unit Converter · Graph Plotter</small>
+            <small>Unit Converter · Graphs · Wi-Fi Speed · IP Explorer</small>
           </article>
           <article>
             <span class="feature-icon">✦</span>
             <h3>Leave room for play</h3>
             <p>
               Spin your wheels, test your reactions, count clicks and find your
-              typing rhythm. Race a computer offline or friends through your own server.
+              typing rhythm. Race a computer offline or friends through your own
+              server.
             </p>
             <small>Lucky Wheel · Reaction · CPS · Typing Race</small>
           </article>
@@ -153,7 +173,12 @@
             Android device. The standalone APK does not include the optional
             speech-recognition server: the Speech tool edits/saves transcripts,
             while microphone transcription is unavailable. Server
-            synchronization is not included in this standalone edition.
+            synchronization is not included in this standalone edition. Wi-Fi
+            Speed Test and IP Explorer contact public Cloudflare/ipapi.co
+            services and need internet, without a backend of your own. Speed
+            tests use up to about 40 MB of generated traffic. IP location is
+            approximate; the provider does not publish an error radius or
+            confidence percentage.
           </p>
         </div>
       </section>
@@ -231,8 +256,9 @@
             <h3>Check your download.</h3>
             <p>
               <a href="release.json">Release metadata & checksums</a>. Package:
-              <code>com.bibacau.personalos</code>. This is a first standalone
-              release; real-device testing remains recommended.
+              <code>com.bibacau.personalos.next</code>. This separate app uses a
+              new signing identity. It does not replace the original app;
+              physical-device testing remains unverified.
             </p>
             <code class="hash" id="hash"
               >SHA-256 is included in release.json.</code
@@ -244,8 +270,8 @@
         <h2>Your own little corner.<br />Now in your pocket.</h2>
         <a
           class="download"
-          href="personal-os.apk?v=1.1.0"
-          download="personal-os.apk"
+          href="personal-os-next.apk?v=1.2.0"
+          download="personal-os-next.apk"
           >↓ &nbsp; Get Personal OS for Android</a
         >
       </section>
@@ -253,7 +279,7 @@
     <footer>
       <span>Personal OS · A little less noise. A little more you.</span
       ><a
-        href="https://github.com/bibacau/tools/raw/refs/heads/main/downloads/personal-os.apk"
+        href="https://github.com/bibacau/tools/raw/refs/heads/main/downloads/personal-os-next.apk"
         >Alternative download on GitHub ↗</a
       >
     </footer>

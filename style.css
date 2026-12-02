@@ -622,3 +622,20 @@ footer a {
     transition: none;
   }
 }
+
+.migration-note {
+  margin-top: 20px;
+  padding: 16px;
+  border: 1px solid #a9af8b;
+  border-radius: 12px;
+  background: #f4f0dc;
+  font-size: 14px;
+  line-height: 1.6;
+}
+.migration-note p {
+  margin: 8px 0;
+}
+.migration-note a {
+  color: #6a3f29;
+  text-decoration: underline;
+}
