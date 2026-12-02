@@ -14,27 +14,51 @@ const certificate = output.match(
   /certificate SHA-256 digest: ([a-f0-9]+)/,
 )?.[1];
 if (!certificate) throw Error("APK signature verification failed");
-const originalCertificate =
-  "86ab1eb2cc8283741b3c0c584ab8175eff868ab87689edf9d253622b884b431f";
-if (certificate !== originalCertificate)
+const expectedCertificate = (
+  await readFile("android/next-signing-certificate.sha256", "utf8")
+).trim();
+if (
+  !/^[a-f0-9]{64}$/.test(expectedCertificate) ||
+  certificate !== expectedCertificate
+)
   throw Error(
-    "Signing identity differs from the installed Personal OS app. Refusing to replace its APK.",
+    "Signing identity differs from Personal OS Next. Refusing to replace its APK.",
   );
+const badging = execFileSync(
+  path.join(sdk, "build-tools", "36.0.0", "aapt"),
+  ["dump", "badging", apkPath],
+  { encoding: "utf8" },
+);
+const manifest = badging.match(
+  /package: name='([^']+)' versionCode='([^']+)' versionName='([^']+)'/,
+);
+if (
+  !manifest ||
+  manifest[1] !== "com.bibacau.personalos.next" ||
+  manifest[2] !== "4" ||
+  manifest[3] !== "1.2.0"
+)
+  throw Error("Unexpected APK package or version");
+if (
+  !badging.includes("application-label:'Personal OS Next'") ||
+  badging.includes("application-debuggable")
+)
+  throw Error("APK must be a non-debug Personal OS Next release");
 const apk = await readFile(apkPath);
 await mkdir("downloads", { recursive: true });
-await writeFile("downloads/personal-os.apk", apk);
+await writeFile("downloads/personal-os-next.apk", apk);
 await writeFile(
   "downloads/release.json",
   JSON.stringify(
     {
-      name: "Personal OS",
+      name: "Personal OS Next",
       version: "1.2.0",
       versionCode: 4,
-      packageId: "com.bibacau.personalos",
+      packageId: manifest[1],
       minAndroid: "7.0",
       minSdk: 24,
       targetSdk: 36,
-      file: "personal-os.apk",
+      file: "personal-os-next.apk",
       sizeBytes: apk.length,
       sha256: createHash("sha256").update(apk).digest("hex"),
       signingCertificateSha256: certificate,
@@ -42,6 +66,9 @@ await writeFile(
       source: "https://github.com/bibacau/tools",
       license: "AGPL-3.0",
       realDeviceTested: false,
+      separateInstallation: true,
+      replacesPackage: null,
+      legacyDownload: "legacy/personal-os-1.1.0.apk",
     },
     null,
     2,

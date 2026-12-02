@@ -17,11 +17,16 @@ jobs:
           import hashlib, json, pathlib, re
           root = pathlib.Path('.')
           metadata = json.loads((root/'downloads/release.json').read_text())
-          apk = (root/'downloads/personal-os.apk').read_bytes()
+          assert metadata['file'] == 'personal-os-next.apk'
+          assert metadata['packageId'] == 'com.bibacau.personalos.next'
+          apk = (root/'downloads'/metadata['file']).read_bytes()
           assert len(apk) == metadata['sizeBytes']
           assert hashlib.sha256(apk).hexdigest() == metadata['sha256']
-          assert re.search(r'href="personal-os[.]apk(?:[?][^"]*)?"', (root/'site/index.html').read_text())
-          (root/'site/personal-os.apk').write_bytes(apk)
+          assert re.search(r'href="personal-os-next[.]apk(?:[?][^"]*)?"', (root/'site/index.html').read_text())
+          (root/'site'/metadata['file']).write_bytes(apk)
+          (root/'site/personal-os.apk').write_bytes((root/'downloads/personal-os.apk').read_bytes())
+          import shutil
+          shutil.copytree(root/'downloads/legacy', root/'site/legacy', dirs_exist_ok=True)
           (root/'site/release.json').write_text(json.dumps(metadata, indent=2))
           PY
       - uses: actions/upload-artifact@v4

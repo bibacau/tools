@@ -262,8 +262,22 @@ app.get("/download/personal-os.apk", (req, res) =>
     "personal-os.apk",
   ),
 );
+app.get("/download/personal-os-next.apk", (req, res) =>
+  res.download(
+    path.resolve(root, "../downloads/personal-os-next.apk"),
+    "personal-os-next.apk",
+  ),
+);
 app.get("/download/release.json", (req, res) =>
   res.sendFile(path.resolve(root, "../downloads/release.json")),
+);
+app.use(
+  "/download/legacy",
+  express.static(path.resolve(root, "../downloads/legacy"), {
+    setHeaders(res) {
+      res.setHeader("Cache-Control", "no-store");
+    },
+  }),
 );
 app.use("/download", express.static(path.resolve(root, "../site")));
 app.use(express.static(root));

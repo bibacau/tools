@@ -12,14 +12,30 @@ test("public download page serves a real signed APK with matching metadata and m
     page.getByRole("heading", { name: /A little more useful/ }),
   ).toBeVisible();
   const metadata = await (await request.get("/download/release.json")).json();
-  expect(metadata.packageId).toBe("com.bibacau.personalos");
+  expect(metadata.packageId).toBe("com.bibacau.personalos.next");
+  expect(metadata.name).toBe("Personal OS Next");
+  expect(metadata.separateInstallation).toBe(true);
+  const legacy = await request.get("/download/legacy/release-1.1.0.json");
+  expect(legacy.ok()).toBe(true);
+  const legacyMetadata = await legacy.json();
+  expect(legacyMetadata.packageId).toBe("com.bibacau.personalos");
+  expect(metadata.signingCertificateSha256).not.toBe(
+    legacyMetadata.signingCertificateSha256,
+  );
+  const original = await request.get("/download/personal-os.apk");
+  expect(original.ok()).toBe(true);
+  expect(
+    createHash("sha256")
+      .update(await original.body())
+      .digest("hex"),
+  ).toBe(legacyMetadata.sha256);
   expect(metadata.sizeBytes).toBeGreaterThan(1_000_000);
   const event = page.waitForEvent("download");
   await page
     .getByRole("link", { name: "Download for Android", exact: false })
     .click();
   const d = await event;
-  expect(d.suggestedFilename()).toBe("personal-os.apk");
+  expect(d.suggestedFilename()).toBe("personal-os-next.apk");
   const data = await readFile((await d.path())!);
   expect(createHash("sha256").update(data).digest("hex")).toBe(metadata.sha256);
   expect(data[0]).toBe(0x50);

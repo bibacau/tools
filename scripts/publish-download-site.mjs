@@ -16,7 +16,10 @@ try {
   git(["read-tree", "HEAD:site"]);
   for (const [source, target] of [
     ["downloads/personal-os.apk", "personal-os.apk"],
+    ["downloads/personal-os-next.apk", "personal-os-next.apk"],
     ["downloads/release.json", "release.json"],
+    ["downloads/legacy/personal-os-1.1.0.apk", "legacy/personal-os-1.1.0.apk"],
+    ["downloads/legacy/release-1.1.0.json", "legacy/release-1.1.0.json"],
   ]) {
     const blob = git(["rev-parse", `HEAD:${source}`]);
     git(["update-index", "--add", "--cacheinfo", `100644,${blob},${target}`]);
