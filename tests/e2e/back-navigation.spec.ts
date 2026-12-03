@@ -3,10 +3,7 @@ test("Back returns through tool pages and a directly opened tool has a home fall
   page,
 }) => {
   await page.goto("/units");
-  await page.getByLabel("Password", { exact: true }).fill("Forest88");
-  await page
-    .getByRole("button", { name: /Create my workspace|Unlock workspace/ })
-    .click();
+
   await expect(
     page.getByRole("heading", { name: "Unit Converter", exact: true }),
   ).toBeVisible();

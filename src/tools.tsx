@@ -1,3 +1,6 @@
+import NotesGate from "./notes-gate";
+import WebShortcuts from "./web-shortcuts";
+import MP4MP3 from "./mp4-mp3";
 import { appFetch, nativeApp } from "./platform";
 import DOMPurify from "dompurify";
 import React, { useState, useEffect, useRef, lazy, Suspense } from "react";
@@ -1563,13 +1566,20 @@ function Speech() {
         </button>
         <button
           onClick={() => {
-            store.create("note", {
-              title: "Voice note",
-              body: escapeHTML(text).replace(/\n/g, "<br>"),
-              tags: "transcript",
-              folder: "",
-            });
-            setStatus("Saved to Notes");
+            try {
+              store.create("note", {
+                title: "Voice note",
+                body: escapeHTML(text).replace(/\n/g, "<br>"),
+                tags: "transcript",
+                folder: "",
+              });
+              setStatus("Saved to Notes");
+            } catch (e) {
+              setStatus(
+                (e as Error).message +
+                  " Download the transcript, then import or paste it inside Notes.",
+              );
+            }
           }}
         >
           Save to Notes
@@ -1634,7 +1644,15 @@ export default function Tools({ id }: { id: string; prefs: any }) {
         </Suspense>
       );
     case "notes":
-      return <Notes />;
+      return (
+        <NotesGate>
+          <Notes />
+        </NotesGate>
+      );
+    case "web-shortcut":
+      return <WebShortcuts />;
+    case "mp4-mp3":
+      return <MP4MP3 />;
     case "qr":
       return <QR />;
     case "units":

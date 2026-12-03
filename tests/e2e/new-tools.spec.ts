@@ -2,10 +2,8 @@ import { test, expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 async function login(page: any) {
   await page.goto("/");
-  await page.getByLabel("Password", { exact: true }).fill("Forest88");
-  await page
-    .getByRole("button", { name: /Create my workspace|Unlock workspace/ })
-    .click();
+  await page.request.post("/api/auth", {data:{password:"Forest88"}});
+  await page.reload();
   await expect(
     page.getByRole("heading", { name: "Your everyday, simplified." }),
   ).toBeVisible();

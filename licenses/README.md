@@ -11,3 +11,5 @@ The Android edition uses Capacitor core/Android/CLI and Filesystem/Share plugins
 Whiteboard, Playground and Typing Race add Fabric.js, CodeMirror/react-codemirror, jsPDF, ws and Prettier, all MIT licensed. Their copyright and permission notices are retained in [new-tools.txt](new-tools.txt).
 
 The network-tool world map is generated from public-domain Natural Earth geography via world-atlas. Build-tool notices and source attribution are in [network-tools.txt](network-tools.txt). Public Cloudflare/ipapi.co endpoints are services, not bundled SDKs; their own terms and limits apply.
+
+Audio conversion adds @ffmpeg/ffmpeg 0.12.15 (MIT) and @ffmpeg/core 0.12.10 (GPL-2.0-or-later). See [audio engine notices and source](../docs/MEDIA-LICENSES.md) and [GPLv3 text](GPL-3.0.txt). AndroidX Biometric and WebKit are Apache-2.0, with their notices retained in Android AAR artifacts and the APK metadata.

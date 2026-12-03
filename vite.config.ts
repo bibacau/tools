@@ -28,6 +28,17 @@ export default defineConfig({
     {
       name: "isolated-preview-bootstrap",
       generateBundle() {
+        for (const name of ["ffmpeg-core.js", "ffmpeg-core.wasm"])
+          this.emitFile({
+            type: "asset",
+            fileName: "media-engine/" + name,
+            source: readFileSync(
+              new URL(
+                "./node_modules/@ffmpeg/core/dist/esm/" + name,
+                import.meta.url,
+              ),
+            ),
+          });
         this.emitFile({
           type: "asset",
           fileName: "preview-bootstrap.js",
@@ -38,6 +49,26 @@ export default defineConfig({
       },
       configureServer(server) {
         server.middlewares.use((req, res, next) => {
+          if (req.url?.startsWith("/media-engine/")) {
+            const name = req.url.split("?")[0].split("/").pop();
+            if (["ffmpeg-core.js", "ffmpeg-core.wasm"].includes(name || "")) {
+              res.setHeader(
+                "Content-Type",
+                name!.endsWith(".wasm")
+                  ? "application/wasm"
+                  : "text/javascript",
+              );
+              res.end(
+                readFileSync(
+                  new URL(
+                    "./node_modules/@ffmpeg/core/dist/esm/" + name,
+                    import.meta.url,
+                  ),
+                ),
+              );
+              return;
+            }
+          }
           const boot = readFileSync(
             new URL("./src/preview-bootstrap.js", import.meta.url),
           );
@@ -100,8 +131,16 @@ export default defineConfig({
       },
       workbox: {
         clientsClaim: true,
-        globIgnores: ["background/**"],
+        globIgnores: ["background/**", "media-engine/**"],
         runtimeCaching: [
+          {
+            urlPattern: /\/media-engine\/ffmpeg-core\.(?:js|wasm)$/,
+            handler: "CacheFirst",
+            options: {
+              cacheName: "personal-os-audio-engine-v1",
+              expiration: { maxEntries: 4 },
+            },
+          },
           {
             urlPattern: /\/background\/.*\.js$/,
             handler: "CacheFirst",

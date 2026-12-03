@@ -4,6 +4,9 @@ import {
   canReturn,
   returnToPreviousPage,
 } from "./navigation";
+import { WebLinks } from "./web-shortcuts";
+import Automation from "./automation";
+import { startAutomation } from "./automation-runtime";
 import { appFetch, nativeApp } from "./platform";
 import React, { useState, useEffect, useRef, lazy, Suspense } from "react";
 import { createRoot } from "react-dom/client";
@@ -27,6 +30,8 @@ import {
   ShieldCheck,
   HardDrive,
   ArrowDownToLine,
+  Zap,
+  Globe,
 } from "lucide-react";
 import { tools } from "./catalog";
 import * as store from "./store";
@@ -92,6 +97,7 @@ function App() {
         if (localStorage.getItem("authorized")) setAuth(true);
       });
     const pop = () => {
+      if (location.pathname !== "/notes") store.lockNotes();
       setPage(location.pathname.slice(1) || "dashboard");
       setPalette(false);
       setMobile(false);
@@ -136,6 +142,12 @@ function App() {
       window.removeEventListener("beforeinstallprompt", prompt);
     };
   }, []);
+  useEffect(() => {
+    if (ready) return startAutomation();
+  }, [ready]);
+  useEffect(() => {
+    if (page !== "notes") store.lockNotes();
+  }, [page]);
   const prefs = store.get("preferences") || {
     type: "preferences",
     favorites: ["notes", "units", "wheel"],
@@ -152,7 +164,11 @@ function App() {
         : prefs.theme;
     document.documentElement.style.setProperty(
       "--accent",
-      prefs.theme === "cozy-forest" ? "#a65d36" : prefs.accent || "#9c8bff",
+      prefs.theme === "cozy-forest"
+        ? "#a65d36"
+        : prefs.theme === "pocket-post"
+          ? "#b55341"
+          : prefs.accent || "#9c8bff",
     );
     document.documentElement.dataset.motion =
       prefs.motion === false ? "off" : "on";
@@ -168,6 +184,7 @@ function App() {
         : [...prefs.favorites, id],
     });
   function go(id: string) {
+    if (id !== "notes") store.lockNotes();
     navigateTo(id);
     setPage(id);
     setPalette(false);
@@ -199,54 +216,6 @@ function App() {
     }
   }
   if (!ready) return <div className="splash">Opening your space…</div>;
-  if (!auth)
-    return (
-      <div className="login">
-        <div className="brand-mark">
-          <Grid2X2 />
-        </div>
-        <span className="eyebrow">YOUR SPACE. YOUR PACE.</span>
-        <h1>
-          Welcome to Personal OS<span>.</span>
-        </h1>
-        <p>Your everyday tools, together in one private space.</p>
-        <form className="panel" onSubmit={login}>
-          <ShieldCheck />
-          <h2>{setup ? "Make yourself at home" : "Welcome back"}</h2>
-          <p>
-            {setup
-              ? "Create your private account with a password of at least 8 letters or numbers."
-              : "Enter your password to open your workspace."}
-          </p>
-          <label>
-            Password
-            <input
-              type="password"
-              minLength={setup ? 8 : 1}
-              pattern={setup ? "[A-Za-z0-9]{8,200}" : undefined}
-              maxLength={200}
-              required
-              autoComplete={setup ? "new-password" : "current-password"}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-            />
-          </label>
-          <button className="primary">
-            {setup ? "Create my workspace" : "Unlock workspace"}{" "}
-            <ArrowUpRight size={16} />
-          </button>
-          {error && (
-            <p role="alert" className="error">
-              {error}
-            </p>
-          )}
-          <small>
-            After signing in, cached data stays accessible offline on this
-            device. Use a trusted device.
-          </small>
-        </form>
-      </div>
-    );
   const current = tools.find((t) => t.id === page),
     filtered = tools.filter(
       (t) =>
@@ -255,9 +224,7 @@ function App() {
           .includes(query.toLowerCase()) &&
         (category === "All tools" || category === t.category),
     );
-  const notes = store
-      .list("note")
-      .sort((a, b) => b.data.updated - a.data.updated),
+  const notes: store.Item[] = [],
     records = store
       .list("record")
       .sort((a, b) => b.data.updated - a.data.updated);
@@ -379,15 +346,9 @@ function App() {
           ))}
           {!notes.length && (
             <div className="empty">
-              <p>A fresh page is waiting.</p>
+              <p>Notes are private. Unlock Notes to view or write.</p>
               <button
                 onClick={() => {
-                  store.create("note", {
-                    title: "A new thought",
-                    body: "",
-                    tags: "",
-                    folder: "",
-                  });
                   go("notes");
                 }}
               >
@@ -453,7 +414,9 @@ function App() {
         <nav>
           {[
             { id: "dashboard", name: "Dashboard", icon: LayoutDashboard },
-            { id: "all", name: "All Tools", icon: Grid2X2 },
+            { id: "all", name: "Tools", icon: Grid2X2 },
+            { id: "automation", name: "Automation", icon: Zap },
+            { id: "web", name: "Web", icon: Globe },
             { id: "favorites", name: "Favorites", icon: Star },
             { id: "history", name: "History & Records", icon: History },
           ].map((n) => (
@@ -521,12 +484,12 @@ function App() {
               Personal workspace<small>Your own little corner</small>
             </span>
             <button
-              aria-label={nativeApp ? "Lock app" : "Log out and clear device"}
+              aria-label="Disconnect sync"
               onClick={async () => {
                 await appFetch("/api/logout", { method: "POST" }).catch(
                   () => {},
                 );
-                if (!nativeApp) await store.clearLocal();
+                store.lockNotes();
                 setAuth(false);
               }}
             >
@@ -586,6 +549,21 @@ function App() {
           </div>
         </header>
         <div className="content">
+          <nav className="main-tabs" aria-label="Main sections">
+            {[
+              ["all", "Tools"],
+              ["automation", "Automation"],
+              ["web", "Web"],
+            ].map(([id, name]) => (
+              <button
+                key={id}
+                className={page === id ? "active" : ""}
+                onClick={() => go(id)}
+              >
+                {name}
+              </button>
+            ))}
+          </nav>
           {page === "dashboard" && (
             <>
               <div className="welcome">
@@ -616,6 +594,7 @@ function App() {
                   </b>
                 </div>
               </div>
+              <WebLinks home />
               <div className="hero-search">
                 <Search size={20} />
                 <input
@@ -656,7 +635,15 @@ function App() {
                     <HardDrive size={18} />
                   </span>
                   <span>
-                    <b>{notes.length.toString().padStart(2, "0")}</b>
+                    <b>
+                      {store
+                        .all()
+                        .filter(
+                          (r) => r.data.type === "note" && !r.data.deleted,
+                        )
+                        .length.toString()
+                        .padStart(2, "0")}
+                    </b>
                     <small>Saved notes</small>
                   </span>
                 </div>
@@ -775,6 +762,15 @@ function App() {
               </Suspense>
             </>
           )}
+          {page === "automation" && <Automation />}
+          {page === "web" && (
+            <>
+              <WebLinks />
+              <button onClick={() => go("web-shortcut")}>
+                Manage Web Shortcuts
+              </button>
+            </>
+          )}
           {page === "history" && (
             <>
               <h1>History & records</h1>
@@ -813,9 +809,19 @@ function App() {
                       value={prefs.theme}
                       onChange={(e) => savePrefs({ theme: e.target.value })}
                     >
-                      {["dark", "light", "system", "cozy-forest"].map((x) => (
+                      {[
+                        "dark",
+                        "light",
+                        "system",
+                        "cozy-forest",
+                        "pocket-post",
+                      ].map((x) => (
                         <option key={x} value={x}>
-                          {x === "cozy-forest" ? "Cozy forest" : x}
+                          {x === "cozy-forest"
+                            ? "Cozy forest"
+                            : x === "pocket-post"
+                              ? "Pocket Post"
+                              : x}
                         </option>
                       ))}
                     </select>
@@ -862,54 +868,85 @@ function App() {
                   )}
                 </section>
                 <section className="panel">
-                  <h2>Account password</h2>
-                  <form
-                    onSubmit={async (e) => {
-                      e.preventDefault();
-                      const form = e.currentTarget;
-                      const fields = new FormData(form);
-                      try {
-                        const response = await appFetch("/api/password", {
-                          method: "POST",
-                          headers: { "Content-Type": "application/json" },
-                          body: JSON.stringify({
-                            currentPassword: fields.get("currentPassword"),
-                            newPassword: fields.get("newPassword"),
-                          }),
-                        });
-                        const result = await response.json();
-                        if (!response.ok) throw Error(result.error);
-                        form.reset();
-                        alert("Password updated.");
-                      } catch (error) {
-                        alert((error as Error).message);
-                      }
-                    }}
-                  >
-                    <label>
-                      Current password
-                      <input
-                        name="currentPassword"
-                        type="password"
-                        autoComplete="current-password"
-                        required
-                        maxLength={200}
-                      />
-                    </label>
-                    <label>
-                      New password · at least 8 letters or numbers
-                      <input
-                        name="newPassword"
-                        type="password"
-                        autoComplete="new-password"
-                        required
-                        minLength={8}
-                        maxLength={200}
-                        pattern="[A-Za-z0-9]{8,200}"
-                      />
-                    </label>
-                    <button>Update password</button>
-                  </form>
+                  <h2>Optional server connection</h2>
+                  <p>
+                    Opening the app and other tools needs no lock. Notes has its
+                    own encryption and unlock.
+                  </p>
+                  {!nativeApp && !auth && (
+                    <form onSubmit={login}>
+                      <label>
+                        {setup ? "Create server password" : "Server password"}
+                        <input
+                          type="password"
+                          value={password}
+                          required
+                          onChange={(e) => setPassword(e.target.value)}
+                        />
+                      </label>
+                      <button>
+                        {setup
+                          ? "Set up private sync"
+                          : "Connect to sync server"}
+                      </button>
+                      {error && <p role="alert">{error}</p>}
+                    </form>
+                  )}
+                  {!nativeApp && auth && (
+                    <p>Connected to private sync server.</p>
+                  )}
+                  {!nativeApp && (
+                    <>
+                      <h3>Server password</h3>
+                      <form
+                        onSubmit={async (e) => {
+                          e.preventDefault();
+                          const form = e.currentTarget;
+                          const fields = new FormData(form);
+                          try {
+                            const response = await appFetch("/api/password", {
+                              method: "POST",
+                              headers: { "Content-Type": "application/json" },
+                              body: JSON.stringify({
+                                currentPassword: fields.get("currentPassword"),
+                                newPassword: fields.get("newPassword"),
+                              }),
+                            });
+                            const result = await response.json();
+                            if (!response.ok) throw Error(result.error);
+                            form.reset();
+                            alert("Password updated.");
+                          } catch (error) {
+                            alert((error as Error).message);
+                          }
+                        }}
+                      >
+                        <label>
+                          Current password
+                          <input
+                            name="currentPassword"
+                            type="password"
+                            autoComplete="current-password"
+                            required
+                            maxLength={200}
+                          />
+                        </label>
+                        <label>
+                          New password · at least 8 letters or numbers
+                          <input
+                            name="newPassword"
+                            type="password"
+                            autoComplete="new-password"
+                            required
+                            minLength={8}
+                            maxLength={200}
+                            pattern="[A-Za-z0-9]{8,200}"
+                          />
+                        </label>
+                        <button>Update password</button>
+                      </form>
+                    </>
+                  )}
                   <hr />
                   <h2>Privacy & offline storage</h2>
                   {nativeApp && (
@@ -917,7 +954,8 @@ function App() {
                       Standalone Android app. Records are saved on this device;
                       no server sync. Locking preserves records. Uninstalling or
                       clearing app data deletes them, so export backups first.
-                      This app lock does not encrypt stored records.
+                      Notes are encrypted after first unlock. Other records use
+                      local device storage.
                     </p>
                   )}
                   <label className="check">
@@ -979,9 +1017,9 @@ function App() {
                     </button>
                   )}
                   <p className="subtle">
-                    Offline access is allowed on this device after login. Local
-                    data is not encrypted at rest; use device encryption.
-                    Logging out clears this device’s cached records.
+                    Tools are available without signing in. Notes are encrypted
+                    separately; other local data relies on device protection.
+                    Disconnecting sync preserves local records.
                   </p>
                 </section>
                 <section className="panel">
@@ -992,13 +1030,18 @@ function App() {
                   </p>
                   <div className="actions">
                     <button
-                      onClick={() =>
-                        download(
-                          "personal-os-backup.json",
-                          store.backup(),
-                          "application/json",
-                        )
-                      }
+                      onClick={async () => {
+                        try {
+                          await store.flushNotes();
+                          download(
+                            "personal-os-backup.json",
+                            store.backup(),
+                            "application/json",
+                          );
+                        } catch (e) {
+                          alert((e as Error).message);
+                        }
+                      }}
                     >
                       <ArrowDownToLine size={16} />
                       Export data

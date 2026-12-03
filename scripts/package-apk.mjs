@@ -35,8 +35,8 @@ const manifest = badging.match(
 if (
   !manifest ||
   manifest[1] !== "com.bibacau.personalos.next" ||
-  manifest[2] !== "4" ||
-  manifest[3] !== "1.2.0"
+  manifest[2] !== "5" ||
+  manifest[3] !== "1.3.0"
 )
   throw Error("Unexpected APK package or version");
 if (
@@ -52,8 +52,8 @@ await writeFile(
   JSON.stringify(
     {
       name: "Personal OS Next",
-      version: "1.2.0",
-      versionCode: 4,
+      version: "1.3.0",
+      versionCode: 5,
       packageId: manifest[1],
       minAndroid: "7.0",
       minSdk: 24,

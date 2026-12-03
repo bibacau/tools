@@ -4,7 +4,7 @@
 
 [Open the Android download website](https://bibacau.github.io/tools/). Tap the button on your phone, open the downloaded APK, then tap Install.
 
-A private, offline-first workspace with sixteen everyday tools. React + TypeScript + Vite; an Express server; Prisma's JavaScript query engine over SQLite; IndexedDB for device-local records; a versioned Workbox PWA. No CDN assets or hosted fonts for the application shell; background removal optionally downloads its model/runtime. Runs on **port 8002**.
+A private, offline-first workspace with eighteen everyday tools. React + TypeScript + Vite; an Express server; Prisma's JavaScript query engine over SQLite; IndexedDB for device-local records; a versioned Workbox PWA. No CDN assets or hosted fonts for the application shell; background removal optionally downloads its model/runtime. Runs on **port 8002**.
 
 ## Docker
 
@@ -13,7 +13,7 @@ cp .env.example .env
 docker compose up -d --build
 ```
 
-Open **http://localhost:8002** and create your single-user account (new passwords require at least 8 ASCII letters/numbers only). The first person to access an uninitialized server becomes the owner: initialize on a trusted network before remote exposure. No default account or password is shipped. Set `PORT` in `.env` to change the host port. The container still listens on 8002.
+Open **http://localhost:8002**. Tools open without a global lock; connect private synchronization in Settings and create your single-user server account (new passwords require at least 8 ASCII letters/numbers only). The first person to access an uninitialized server becomes the owner: initialize on a trusted network before remote exposure. No default account or password is shipped. Set `PORT` in `.env` to change the host port. The container still listens on 8002.
 
 The `personal-os-data` named volume retains SQLite across container replacement. Transactional, checksummed SQL migrations run automatically before startup; applied migrations are never edited or reset. An embedded migration runner avoids requiring Prisma engine downloads at runtime. Prisma handles application queries. Container runs as a non-root user with dropped capabilities and a database health check.
 
@@ -46,13 +46,13 @@ Visit once over localhost or HTTPS and allow the service worker to finish instal
 
 Records live in IndexedDB before synchronization. Each has a UUID, server revision, local version and dirty flag. Offline writes queue automatically. Sync runs after changes, on focus/reconnection and once a minute while visible (to detect a server returning when the browser's online hint did not change). Each server write compares its base revision transactionally. A conflict preserves a separate local conflict copy rather than overwriting the server record. Conflict copies are identified in their titles; review and merge the copies manually. Deletions are tombstones so offline clients cannot resurrect deleted records silently. Settings shows the last successful sync and storage status; the footer can retry sync.
 
-Cached data remains accessible on an already authorized device while offline, until local logout/clearing. Offline authorization is a device-local policy marker, not a server credential. Passwords are bcrypt hashes on the server. Sessions use random opaque HttpOnly SameSite cookies; set `COOKIE_SECURE=true` behind HTTPS. No raw password or session token is stored in IndexedDB/localStorage. Cached records are **not encrypted at rest**; anyone with access to your unlocked browser profile can read them. Device encryption and a trusted OS account are recommended. Logout clears this device's records; **sync/export pending work first**. If the server cannot be reached, its cookie/session cannot be remotely revoked until reconnection. Browser storage may be evicted: request persistence in Settings and keep backups.
+The app shell and tools open without a global lock. **Notes alone** require a Notes passphrase in browsers or a strong biometric in the Android APK. Contents and titles are encrypted after first successful unlock; existing notes are preserved during migration. Other records are not encrypted at rest. Private server APIs still require the account/session; use Settings to connect optional sync. Disconnecting preserves local records. Server passwords remain bcrypt hashes with HttpOnly SameSite sessions; set `COOKIE_SECURE=true` behind HTTPS. Storage may be evicted: keep backups. See [Notes migration, encryption and recovery details](docs/NEXT-CAPABILITIES.md#notes-protection-and-migration).
 
 Browser `navigator.onLine` is only a connection hint, not proof of internet access. Sync status reports the actual local-server request outcome. Currency Converter remains removed. IP Explorer has returned with local address analysis and explicitly triggered online IP information. Saved historical data remains in backups. External requests are explicitly triggered by background-removal processing or the new network-tool buttons. With the setting disabled, model access is cache-only.
 
 ## Tools and internet dependencies
 
-All rows assume the app was installed/cached first. “No server” means completely disconnected operation on that previously authorized device.
+All rows assume the app was installed/cached first. See the newer [capability matrix](docs/NEXT-CAPABILITIES.md) for Automation, Web Shortcut, MP4-to-MP3 and encrypted Notes. “No server” means completely disconnected operation on that previously authorized device.
 
 | Tool           | Without internet                                                                 | Without local server                                      | Optional internet data      | Setup downloads                                   | Browser limitations                                                                                                      |
 | -------------- | -------------------------------------------------------------------------------- | --------------------------------------------------------- | --------------------------- | ------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------ |
@@ -81,7 +81,7 @@ Small models typically need a few hundred MB of RAM plus service overhead; accur
 
 ## Backup, restore and upgrades
 
-Settings → Export data saves every locally available record as JSON. Export after a successful sync to include all server records. Import validates the backup structure and creates copies, preserving existing records. Keep these exports private; they contain unencrypted notes and cached QR contents.
+Settings → Export data saves every locally available record as JSON. Export after a successful sync to include all server records. Import validates the backup structure and creates copies, preserving existing records. Exports contain encrypted notes after migration and unencrypted other records such as QR contents. Unlock Notes once before exporting legacy notes; keep the separate Notes recovery key safely offline.
 
 For a complete server backup (including account and sessions), stop the app briefly to take a consistent copy:
 
@@ -242,3 +242,15 @@ A new application and key were explicitly authorized after the original key was 
 For release builds, use the Next private key (`.android-signing/next-release.keystore`, password stored privately in `next-password`) and alias `personal-os`. These files are ignored and are not uploaded. Keep a secure external backup. The public fingerprint is `android/next-signing-certificate.sha256`; the release packaging script rejects an unexpected certificate, original package ID, wrong version or debuggable APK. Do not use this new key to claim compatibility with the original app. The legacy release and its original certificate remain documented in `downloads/legacy/release-1.1.0.json`.
 
 Personal OS Next 1.2.0 release verification: the actual signed APK has package ID `com.bibacau.personalos.next`, launcher label Personal OS Next, versionCode 4 and the certificate pinned in `android/next-signing-certificate.sha256`. Its FileProvider authority uses the new package ID, the bundled Capacitor config agrees, and the world map contains 177 country paths. Release compilation used JDK 21.0.13+9, SDK 36 and Gradle 8.14.3 with their official artifact checksums and TLS verification enabled. Private signing material is excluded from the APK, Git and website. The original `downloads/personal-os.apk` remains byte-for-byte identical to 1.1.0; the new primary artifact is `downloads/personal-os-next.apk`. Both the old direct URL and the explicit legacy download remain available.
+
+## Personal OS Next 1.3.0
+
+This release keeps the existing Next package, certificate and local database. It adds main **Tools / Automation / Web** sections, an editable rule engine and native Android services, **Notes-only biometric encryption**, Web Shortcut management, local MP4-to-MP3 conversion, and the selectable original **Pocket Post** theme. Other tools remain open without locks. The web version uses an explicitly labelled Notes passphrase; it cannot monitor other apps or promise background execution.
+
+- [Every requested item and verification status](docs/NEXT-FEATURE-TRACKER.md)
+- [Android versus website support, privacy, migration and recovery](docs/NEXT-CAPABILITIES.md)
+- [FFmpeg licenses and corresponding source](docs/MEDIA-LICENSES.md)
+
+The release is versionCode 5. Do not generate another key for an update. Physical Android biometric, reply, Spotify and background checks are still required; browser mocks are not device verification.
+
+Next 1.3.0 automated verification: 42 unit tests, 22 browser scenarios, ESLint, production/native web builds, the native-boundary mobile harness, Android release assembly/lint and pinned-certificate/manifest/ZIP/asset/checksum checks. Hardware biometric, third-party reply, Spotify and background-service behavior remain unverified. See the tracker for the precise test scope.

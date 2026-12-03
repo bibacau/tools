@@ -5,6 +5,7 @@ const config: CapacitorConfig = {
   webDir: "dist-native",
   server: { androidScheme: "https" },
   android: { allowMixedContent: false },
+  loggingBehavior: "none",
   plugins: { SplashScreen: { launchAutoHide: true } },
 };
 export default config;

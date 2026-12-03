@@ -15,8 +15,26 @@ import {
   Code2,
   Wifi,
   Globe,
+  Music,
+  Bookmark,
 } from "lucide-react";
 export const tools = [
+  {
+    id: "web-shortcut",
+    name: "Web Shortcut",
+    description: "Save, organize and pin your favorite websites.",
+    icon: Bookmark,
+    color: "blue",
+    category: "Productivity",
+  },
+  {
+    id: "mp4-mp3",
+    name: "MP4 to MP3",
+    description: "Turn a video into audio, entirely on your device.",
+    icon: Music,
+    color: "rose",
+    category: "Utilities",
+  },
   {
     id: "wifi-speed",
     name: "Wi-Fi Speed Test",

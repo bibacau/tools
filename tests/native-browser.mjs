@@ -17,20 +17,68 @@ try {
     hasTouch: true,
     isMobile: true,
   });
+  // Mock the JS/native boundary only. This does not test biometric hardware or Android services.
+  await context.addInitScript(() => {
+    window.CapacitorCustomPlatform = { name: "android" };
+    window.Capacitor = {
+      PluginHeaders: [
+        {
+          name: "PersonalOS",
+          methods: [
+            "unlockNotes",
+            "status",
+            "configure",
+            "permission",
+            "run",
+            "logs",
+            "openWeb",
+            "stopAlarm",
+            "notesPrivacy",
+          ].map((name) => ({ name, rtype: "promise" })),
+        },
+        {
+          name: "App",
+          methods: [
+            { name: "addListener", rtype: "callback" },
+            { name: "removeListener", rtype: "promise" },
+          ],
+        },
+      ],
+      nativeCallback: () => "test-listener",
+      nativePromise: async (plugin, method) => {
+        if (method === "unlockNotes")
+          return {
+            key: btoa(String.fromCharCode(...new Uint8Array(32).fill(37))),
+          };
+        if (method === "status")
+          return {
+            notifications: true,
+            listener: false,
+            monitoring: false,
+            exact: false,
+            biometric: true,
+          };
+        if (method === "logs") return { logs: "[]" };
+        return {};
+      },
+    };
+  });
   const page = await context.newPage();
   const api = [];
   page.on("request", (r) => {
     if (new URL(r.url()).pathname.startsWith("/api/")) api.push(r.url());
   });
   await page.goto("http://127.0.0.1:8006");
-  await page.getByLabel("Password", { exact: true }).fill("Forest88");
-  await page.getByRole("button", { name: "Create my workspace" }).click();
+
   await page
     .getByRole("heading", { name: "Your everyday, simplified." })
     .waitFor();
   await page
     .getByRole("button", { name: /Notes A little space/ })
     .first()
+    .click();
+  await page
+    .getByRole("button", { name: "Unlock Notes with biometrics", exact: true })
     .click();
   await page.getByRole("button", { name: "New note", exact: true }).click();
   await page
@@ -39,10 +87,10 @@ try {
   await page
     .getByRole("textbox", { name: "Note body" })
     .fill("Saved without a server");
-  await page.getByRole("button", { name: "Open navigation" }).click();
-  await page.getByRole("button", { name: "Lock app" }).click();
-  await page.getByLabel("Password", { exact: true }).fill("Forest88");
-  await page.getByRole("button", { name: "Unlock workspace" }).click();
+  await page.getByRole("button", { name: "Lock Notes", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Unlock Notes with biometrics", exact: true })
+    .click();
   await page
     .getByRole("textbox", { name: "Note title", exact: true })
     .waitFor();
@@ -57,9 +105,9 @@ try {
     "Saved without a server",
   );
   await page.reload();
-  await page.getByRole("button", { name: "Unlock workspace" }).waitFor();
-  await page.getByLabel("Password", { exact: true }).fill("Forest88");
-  await page.getByRole("button", { name: "Unlock workspace" }).click();
+  await page
+    .getByRole("button", { name: "Unlock Notes with biometrics", exact: true })
+    .click();
   await page.getByRole("textbox", { name: "Note body" }).waitFor();
   assert.equal(
     await page.getByRole("textbox", { name: "Note body" }).textContent(),
@@ -86,8 +134,7 @@ try {
     .getByRole("heading", { name: "Your everyday, simplified." })
     .waitFor();
   await page.goto("http://127.0.0.1:8006/whiteboard");
-  await page.getByLabel("Password", { exact: true }).fill("Forest88");
-  await page.getByRole("button", { name: "Unlock workspace" }).click();
+
   await page
     .getByRole("button", { name: "New whiteboard", exact: true })
     .click();
@@ -97,8 +144,7 @@ try {
   await page.getByText(/1 objects ·/).waitFor();
   await page.getByRole("status").filter({ hasText: "Saved" }).waitFor();
   await page.goto("http://127.0.0.1:8006/playground");
-  await page.getByLabel("Password", { exact: true }).fill("Forest88");
-  await page.getByRole("button", { name: "Unlock workspace" }).click();
+
   await page.getByRole("button", { name: "New project", exact: true }).click();
   await page
     .frameLocator("iframe")
@@ -128,8 +174,7 @@ try {
     }),
   );
   await page.goto("http://127.0.0.1:8006/ip");
-  await page.getByLabel("Password", { exact: true }).fill("Forest88");
-  await page.getByRole("button", { name: "Unlock workspace" }).click();
+
   await page
     .getByRole("button", { name: "Grab my public IP", exact: true })
     .click();
@@ -150,7 +195,7 @@ try {
     fullPage: true,
   });
   console.log(
-    "Standalone mobile browser: account, lock/unlock, reload persistence, zero API requests, Back navigation, whiteboard editing, Playground execution, IP lookup with a fixture provider, bundled map and mobile layout passed.",
+    "Standalone mobile browser: Notes-only unlock/relock (native boundary mocked), encrypted reload persistence, zero API requests, Back navigation, whiteboard editing, Playground execution, IP fixture/map and mobile layout passed. This is not Android hardware/service verification.",
   );
 } finally {
   await browser.close();

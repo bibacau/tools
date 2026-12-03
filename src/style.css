@@ -2453,3 +2453,212 @@ footer button {
     padding: 10px;
   }
 }
+/* Main sections and editors share the current theme tokens. */
+.main-tabs {
+  display: flex;
+  gap: 8px;
+  margin: 0 0 24px;
+  position: relative;
+  z-index: 1;
+  flex-wrap: wrap;
+}
+.main-tabs button {
+  flex: 1;
+  max-width: 220px;
+}
+.main-tabs .active {
+  background: var(--accent);
+  color: var(--bg);
+}
+.tool-stack {
+  display: grid;
+  gap: 20px;
+}
+.action-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex-wrap: wrap;
+  margin: 12px 0;
+}
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 16px;
+}
+.rule-editor label {
+  margin: 12px 0;
+  display: block;
+}
+.rule-editor .check {
+  display: flex;
+}
+.rule-editor fieldset {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.rule-row,
+.shortcut-row {
+  border-top: 1px solid var(--border);
+  padding: 16px 0;
+}
+.rule-row h3 {
+  margin: 4px 0;
+}
+.shortcut-row p,
+.recovery-key code {
+  overflow-wrap: anywhere;
+}
+.status-box {
+  padding: 14px;
+  border: 1px dashed var(--border);
+  border-radius: 10px;
+  line-height: 1.8;
+}
+.web-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 12px;
+}
+.web-link {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.web-link small {
+  color: var(--muted);
+}
+.vault-panel {
+  margin-bottom: 20px;
+}
+.vault-panel form {
+  max-width: 600px;
+}
+.recovery-key {
+  user-select: all;
+}
+.recovery-key code {
+  display: block;
+}
+.tool-stack progress {
+  width: 100%;
+  accent-color: var(--accent);
+}
+[data-theme="pocket-post"] {
+  color-scheme: light;
+  --bg: #fff8e9;
+  --panel: #fffcf4;
+  --sidebar: #f3ead7;
+  --text: #293d50;
+  --muted: #596878;
+  --border: #cfc3ae;
+  --accent: #b55341;
+  color: var(--text);
+  background: var(--bg);
+  font-family: "Trebuchet MS", system-ui, sans-serif;
+}
+[data-theme="pocket-post"] body {
+  background-image: radial-gradient(#a7916c24 0.65px, transparent 0.65px);
+  background-size: 7px 7px;
+}
+[data-theme="pocket-post"] button {
+  background: #f3ead7;
+  color: var(--text);
+  border-color: var(--border);
+}
+[data-theme="pocket-post"] button:hover {
+  background: #e7dcc6;
+}
+[data-theme="pocket-post"] button.primary,
+[data-theme="pocket-post"] nav button.active {
+  background: #b55341;
+  color: #fffaf2;
+}
+[data-theme="pocket-post"] .panel,
+[data-theme="pocket-post"] .tool-card {
+  box-shadow: 2px 3px 0 #293d5012;
+  border-radius: 10px 13px 12px 8px;
+}
+[data-theme="pocket-post"] .hero-search,
+[data-theme="pocket-post"] .overview {
+  background: #f5eddb;
+}
+[data-theme="pocket-post"] .welcome {
+  position: relative;
+  padding-right: 110px;
+}
+[data-theme="pocket-post"] .welcome:after {
+  content: "";
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  width: 88px;
+  height: 92px;
+  background: url("/pocket-post.svg") center/contain no-repeat;
+  transform: rotate(7deg);
+}
+[data-theme="pocket-post"] h1,
+[data-theme="pocket-post"] h2 {
+  font-family: Georgia, serif;
+  color: #293d50;
+  letter-spacing: -0.025em;
+}
+[data-theme="pocket-post"] .mini-icon,
+[data-theme="pocket-post"] .brand-mark {
+  background: #dce7df;
+  color: #293d50;
+}
+[data-theme="pocket-post"] .tool-card p,
+[data-theme="pocket-post"] .subtle {
+  color: var(--muted);
+}
+[data-theme="pocket-post"] .tool-card {
+  background: var(--panel);
+}
+[data-theme="pocket-post"] .test-area {
+  background: #f3ead7;
+  color: #293d50;
+}
+[data-theme="pocket-post"] .reaction.go {
+  background: #32745a;
+  color: white;
+}
+[data-theme="pocket-post"] .icon-box {
+  filter: saturate(0.65);
+}
+[data-theme="pocket-post"] .main-tabs button.active {
+  background: #293d50;
+  color: #fff8e9;
+}
+@media (max-width: 650px) {
+  .rule-editor .form-grid {
+    grid-template-columns: 1fr;
+  }
+  .main-tabs {
+    gap: 5px;
+  }
+  .main-tabs button {
+    padding: 12px 8px;
+    min-height: 44px;
+  }
+  .action-row button {
+    min-height: 44px;
+  }
+  .web-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  [data-theme="pocket-post"] .welcome {
+    padding-right: 65px;
+  }
+  [data-theme="pocket-post"] .welcome:after {
+    width: 55px;
+    height: 65px;
+    right: 0;
+    bottom: 0;
+  }
+  .rule-row .action-row {
+    gap: 6px;
+  }
+}
