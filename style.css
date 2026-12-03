@@ -639,3 +639,15 @@ footer a {
   color: #6a3f29;
   text-decoration: underline;
 }
+/* The public download page shares the Sunday Picnic palette. */
+:root { color:#263e35; background:#fff9e8; }
+h1 em,.brand b {color:#a3432f}
+.download {background:#b84f39;color:#fffdf6}
+.download:hover {background:#9c3f2c}
+.phone {background:#385b44;border-color:#698263;box-shadow:10px 14px 0 #dfe8d5}
+.phone-screen {background:#fff9e8}
+.phone-forest {background:url('theme-review/concepts/05-picnic-art.png') right center/contain no-repeat}
+.trust-strip,.feature-icon {background:#dfe8d5}
+@media(max-width:700px){header nav{gap:14px;flex-wrap:wrap}header{gap:16px}}
+.feature-icon svg,.mini-grid>div>span svg {width:22px;height:22px;stroke:currentColor;stroke-width:1.8;fill:none;stroke-linecap:round;stroke-linejoin:round}
+.closing {background-image:none}
