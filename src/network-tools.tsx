@@ -295,10 +295,12 @@ export function IPExplorer() {
         </button>
       </div>
       <p>
-        Live checks contact <strong>ipapi.co</strong> directly from this device.
-        No backend of your own is needed. The provider receives your public IP
-        and any address you look up. Results stay on this page unless you export
-        them.
+        Live checks contact <strong>ipapi.co</strong>, then{" "}
+        <strong>ipwho.is</strong> if needed, directly from this device. Android
+        uses native HTTPS to avoid WebView CORS restrictions; the website uses
+        browser HTTPS. No backend proxy is used. Each attempted provider
+        receives your public IP and any address you look up. Results stay on
+        this page unless you export them.
       </p>
       <form
         onSubmit={(e) => {

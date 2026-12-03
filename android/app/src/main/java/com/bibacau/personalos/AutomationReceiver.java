@@ -18,6 +18,34 @@ public class AutomationReceiver extends BroadcastReceiver {
         JSONObject r = all.optJSONObject(i);
         if (r == null || !r.optString("id").equals(id)) continue;
         try {
+          String trigger = r.optString("trigger");
+          if (
+            !trigger.equals("schedule") && !trigger.equals("countdown")
+          ) return;
+          if (
+            !r.optBoolean("enabled") ||
+            AutomationEngine.prefs(c).getBoolean("paused", false)
+          ) {
+            AutomationEngine.log(
+              c,
+              id,
+              "Skipped scheduled event: paused or disabled. Countdown was not consumed.",
+              false
+            );
+            return;
+          }
+          if (
+            System.currentTimeMillis() + 500 <
+            AutomationEngine.prefs(c).getLong("due-" + id, Long.MAX_VALUE)
+          ) {
+            AutomationEngine.log(
+              c,
+              id,
+              "Skipped stale alarm after rule edit/rescheduling.",
+              false
+            );
+            return;
+          }
           String key = r.optString("trigger").equals("countdown")
             ? "countdown:" + r.optLong("started")
             : "schedule:" + AutomationEngine.prefs(c).getLong("due-" + id, 0);

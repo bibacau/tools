@@ -189,6 +189,7 @@ export function normaliseIpLocation(
   address: IPFacts,
   payload: Record<string, any>,
   checkedAt = Date.now(),
+  provider = "ipapi.co",
 ): IPLookup {
   const coordinate = (value: unknown, bound: number) => {
     if (typeof value !== "number" && typeof value !== "string") return null;
@@ -230,7 +231,7 @@ export function normaliseIpLocation(
   }
   return {
     address,
-    provider: "ipapi.co",
+    provider,
     checkedAt,
     location:
       latitude !== null && longitude !== null ? { latitude, longitude } : null,

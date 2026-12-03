@@ -1,3 +1,4 @@
+import { nativeIPRequest, nativeApp } from "./ip-transport";
 import {
   ipFacts,
   localLookup,
@@ -60,36 +61,74 @@ async function publicRequest<T>(
 export async function lookupIP(input: string, signal?: AbortSignal) {
   const entered = input.trim() ? ipFacts(input) : null;
   if (entered && !entered.isPublic) return localLookup(entered);
-  const target = entered ? entered.lookupAddress + "/" : "";
-  const { value } = await publicRequest(
-    "https://ipapi.co/" + target + "json/",
-    {},
-    signal,
-    async (response) => {
-      const text = await response.text();
-      if (text.length > 1048576)
-        throw Error("The IP provider returned an oversized response.");
-      try {
-        return JSON.parse(text);
-      } catch {
-        throw Error("The IP provider returned invalid JSON.");
-      }
-    },
+  const errors: string[] = [];
+  for (const provider of ["ipapi.co", "ipwho.is"] as const) {
+    if (signal?.aborted) throw new DOMException("Cancelled", "AbortError");
+    const target = entered
+      ? encodeURIComponent(entered.lookupAddress) + "/"
+      : "";
+    const url =
+      provider === "ipapi.co"
+        ? "https://ipapi.co/" + target + "json/"
+        : "https://ipwho.is/" + target;
+    try {
+      const value = nativeApp
+        ? await nativeIPRequest(url, signal)
+        : (
+            await publicRequest(url, {}, signal, async (response) => {
+              const text = await response.text();
+              if (text.length > 1048576) throw Error("oversized response");
+              try {
+                return JSON.parse(text);
+              } catch {
+                throw Error("invalid JSON");
+              }
+            })
+          ).value;
+      if (value?.error || value?.success === false)
+        throw Error(
+          typeof (value.reason || value.message) === "string"
+            ? String(value.reason || value.message).slice(0, 200)
+            : "provider rejected the lookup",
+        );
+      if (typeof value?.ip !== "string")
+        throw Error("provider did not return an IP address");
+      const observed = ipFacts(value.ip);
+      if (!observed.isPublic)
+        throw Error("provider did not return a public IP address");
+      if (entered && observed.lookupAddress !== entered.lookupAddress)
+        throw Error("provider returned a different address");
+      const payload =
+        provider === "ipwho.is"
+          ? {
+              ...value,
+              country_name: value.country,
+              timezone: value.timezone?.id,
+              utc_offset: value.timezone?.utc,
+              asn: value.connection?.asn,
+              org: value.connection?.org || value.connection?.isp,
+            }
+          : value;
+      const result = normaliseIpLocation(
+        entered || observed,
+        payload,
+        Date.now(),
+        provider,
+      );
+      result.raw = value;
+      return result;
+    } catch (e) {
+      if (signal?.aborted || (e as Error).name === "AbortError") throw e;
+      errors.push(provider + ": " + (e as Error).message);
+    }
+  }
+  throw Error(
+    "Both IP providers failed. " +
+      errors.join(" · ") +
+      (nativeApp
+        ? " · Requests ran directly on this Android device. Check internet, VPN/ad-blocker/private DNS, and provider availability. No server proxy was used."
+        : " · Browser requests can be blocked by CORS or site security policy as well as your network. Check internet, VPN/ad-blocker and retry. No server proxy was used."),
   );
-  if (value?.error)
-    throw Error(
-      typeof value.reason === "string"
-        ? value.reason.slice(0, 300)
-        : "The IP provider could not complete the lookup.",
-    );
-  if (typeof value?.ip !== "string")
-    throw Error("The IP provider did not return an IP address.");
-  const observed = ipFacts(value.ip);
-  if (!observed.isPublic)
-    throw Error("The provider did not return a public IP address.");
-  if (entered && observed.lookupAddress !== entered.lookupAddress)
-    throw Error("The provider returned a different address. Please retry.");
-  return normaliseIpLocation(entered || observed, value);
 }
 
 export type SpeedProgress = {

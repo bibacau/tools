@@ -66,6 +66,7 @@ app.use(
           "'self'",
           "https://staticimgly.com",
           "https://ipapi.co",
+          "https://ipwho.is",
           "https://speed.cloudflare.com",
           "blob:",
           "ws:",

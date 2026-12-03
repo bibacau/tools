@@ -36,6 +36,7 @@ try {
             "notesPrivacy",
           ].map((name) => ({ name, rtype: "promise" })),
         },
+        { name: "CapacitorHttp", methods: [{ name: "get", rtype: "promise" }] },
         {
           name: "App",
           methods: [
@@ -45,7 +46,32 @@ try {
         },
       ],
       nativeCallback: () => "test-listener",
-      nativePromise: async (plugin, method) => {
+      nativePromise: async (plugin, method, options) => {
+        if (plugin === "CapacitorHttp") {
+          window.testIPRequests ||= [];
+          window.testIPRequests.push(options.url);
+          if (options.url.startsWith("https://ipapi.co/"))
+            return {
+              status: 429,
+              data: "limited",
+              headers: {},
+              url: options.url,
+            };
+          return {
+            status: 200,
+            headers: {},
+            url: options.url,
+            data: JSON.stringify({
+              success: true,
+              ip: "8.8.8.8",
+              country: "United States",
+              city: "Mountain View",
+              latitude: 37.4056,
+              longitude: -122.0775,
+              connection: { org: "GOOGLE" },
+            }),
+          };
+        }
         if (method === "unlockNotes")
           return {
             key: btoa(String.fromCharCode(...new Uint8Array(32).fill(37))),
@@ -158,21 +184,6 @@ try {
     .getByRole("log")
     .filter({ hasText: "Hello from your sandbox!" })
     .waitFor();
-  await page.route("https://ipapi.co/**", (route) =>
-    route.fulfill({
-      status: 200,
-      contentType: "application/json",
-      headers: { "Access-Control-Allow-Origin": "*" },
-      body: JSON.stringify({
-        ip: "8.8.8.8",
-        country_name: "United States",
-        city: "Mountain View",
-        latitude: 37.4056,
-        longitude: -122.0775,
-        org: "GOOGLE",
-      }),
-    }),
-  );
   await page.goto("http://127.0.0.1:8006/ip");
 
   await page
@@ -183,6 +194,11 @@ try {
     .filter({ hasText: "Lookup complete" })
     .waitFor();
   await page.getByTestId("ip-map-marker").waitFor();
+  assert.deepEqual(await page.evaluate(() => window.testIPRequests), [
+    "https://ipapi.co/json/",
+    "https://ipwho.is/",
+  ]);
+  assert.equal(await page.getByRole("alert").count(), 0);
   assert.equal(api.length, 0, "Native edition made an API request");
   assert.equal(
     await page.evaluate(
@@ -195,7 +211,7 @@ try {
     fullPage: true,
   });
   console.log(
-    "Standalone mobile browser: Notes-only unlock/relock (native boundary mocked), encrypted reload persistence, zero API requests, Back navigation, whiteboard editing, Playground execution, IP fixture/map and mobile layout passed. This is not Android hardware/service verification.",
+    "Standalone mobile browser: Notes-only unlock/relock (native boundary mocked), encrypted reload persistence, zero API requests, Back navigation, whiteboard editing, Playground execution, native HTTP fallback fixture/map and mobile layout passed. This is not Android hardware/service verification.",
   );
 } finally {
   await browser.close();

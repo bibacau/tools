@@ -12,6 +12,7 @@ import {
 let battery: any = null,
   osc: OscillatorNode | null = null,
   audio: AudioContext | null = null;
+let alarmTimer: ReturnType<typeof setTimeout> | undefined;
 const dueSeen = new Map<string, string>();
 const below = new Map<string, boolean>();
 const last = new Map<string, { at: number; key: string }>();
@@ -26,6 +27,7 @@ export const rules = () =>
     .map((r) => ({ ...r.data, id: r.id }) as Rule);
 export const paused = () => !!store.get("automation-control")?.paused;
 export function stopWebAlarm() {
+  clearTimeout(alarmTimer);
   osc?.stop();
   osc = null;
   void audio?.close();
@@ -104,7 +106,7 @@ export async function executeWeb(r: Rule, test = false) {
     osc.connect(gain);
     gain.connect(audio.destination);
     osc.start();
-    setTimeout(stopWebAlarm, 60000);
+    alarmTimer = setTimeout(stopWebAlarm, 60000);
     return "Alarm sounding (up to 60 seconds).";
   }
   if (!("Notification" in window) || Notification.permission !== "granted")
@@ -127,9 +129,47 @@ export async function runManual(r: Rule, test: boolean) {
     const v = await PersonalOS.run({ rule: JSON.stringify(r), test });
     return v.result;
   }
-  const result = await executeWeb(r, test);
-  record(r, result, test);
-  return result;
+  const e = {
+    kind: "manual",
+    now: Date.now(),
+    key: "manual:" + Date.now(),
+    battery: battery ? Math.round(battery.level * 100) : undefined,
+    charging: battery?.charging,
+  };
+  const previous = store.get("automation-runtime-" + r.id);
+  const skip =
+    !test &&
+    (r.trigger !== "manual"
+      ? "Only manual rules can run on demand."
+      : paused() || !r.enabled
+        ? "Skipped: paused or disabled."
+        : !matches(r, e)
+          ? "Skipped: optional conditions did not match."
+          : !canRun(
+                previous ? { at: previous.at, key: previous.key } : undefined,
+                e,
+                r.cooldown,
+              )
+            ? "Skipped: per-rule cooldown is active."
+            : "");
+  if (skip) {
+    record(r, skip);
+    return skip;
+  }
+  if (!test)
+    await store.put("automation-runtime-" + r.id, {
+      type: "automation-runtime",
+      at: e.now,
+      key: e.key,
+    });
+  try {
+    const result = await executeWeb(r, test);
+    record(r, result, test);
+    return result;
+  } catch (e) {
+    record(r, (e as Error).message, test);
+    throw e;
+  }
 }
 export let nativeAutomationError = "";
 export async function configureNative() {
@@ -164,16 +204,37 @@ export function startAutomation() {
     };
   }
   let ended = false;
-  async function event(e: Event) {
+  last.clear();
+  below.clear();
+  dueSeen.clear();
+  async function event(e: Event, onlyId?: string) {
     if (paused()) return;
     for (const r of rules()) {
+      if (!r.enabled || (onlyId && r.id !== onlyId)) continue;
       if (e.kind === "battery" && r.trigger === "battery") {
         const isBelow = (e.battery ?? 101) < r.threshold,
           was = below.get(r.id);
         below.set(r.id, isBelow);
         if (!isBelow || was) continue;
       }
-      if (matches(r, e) && canRun(last.get(r.id), e, r.cooldown)) {
+      if (r.trigger !== e.kind) continue;
+      if (!matches(r, e)) {
+        record(
+          r,
+          "Skipped: optional conditions did not match the trigger event.",
+        );
+        continue;
+      }
+      if (!canRun(last.get(r.id), e, r.cooldown)) {
+        record(
+          r,
+          last.get(r.id)?.key === e.key
+            ? "Skipped: duplicate event."
+            : "Skipped: per-rule cooldown is active.",
+        );
+        continue;
+      }
+      {
         last.set(r.id, { at: e.now, key: e.key });
         // Persist only timing/dedup, never event contents.
         void store.put("automation-runtime-" + r.id, {
@@ -226,6 +287,21 @@ export function startAutomation() {
       batteryChanged();
     })
     .catch(() => {});
+  let batteryConfig = "";
+  const checkBatteryRules = () => {
+    const config = JSON.stringify([
+      paused(),
+      rules()
+        .filter((r) => r.trigger === "battery")
+        .map((r) => [r.id, r.enabled, r.threshold, r.started]),
+    ]);
+    if (config === batteryConfig) return;
+    batteryConfig = config;
+    below.clear();
+    batteryChanged();
+  };
+  const unsubscribe = store.subscribe(checkBatteryRules);
+  checkBatteryRules();
   const tick = () => {
     if (paused()) return;
     const now = Date.now();
@@ -242,13 +318,16 @@ export function startAutomation() {
           type: "automation-due",
           key,
         });
-        void event({
-          kind: r.trigger,
-          now,
-          key,
-          battery: battery ? Math.round(battery.level * 100) : undefined,
-          charging: battery?.charging,
-        });
+        void event(
+          {
+            kind: r.trigger,
+            now,
+            key,
+            battery: battery ? Math.round(battery.level * 100) : undefined,
+            charging: battery?.charging,
+          },
+          r.id,
+        );
       }
     }
   };
@@ -256,6 +335,7 @@ export function startAutomation() {
   tick();
   return () => {
     ended = true;
+    unsubscribe();
     clearInterval(timer);
     battery?.removeEventListener("levelchange", batteryChanged);
     battery?.removeEventListener("chargingchange", chargingChanged);

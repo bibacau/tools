@@ -98,6 +98,16 @@ public final class AutomationEngine {
     try {
       JSONArray old = new JSONArray(prefs(c).getString("logs", "[]")),
         next = new JSONArray();
+      if (old.length() > 0) {
+        JSONObject previous = old.optJSONObject(0);
+        if (
+          previous != null &&
+          id.equals(previous.optString("ruleId")) &&
+          result.equals(previous.optString("result")) &&
+          test == previous.optBoolean("test") &&
+          System.currentTimeMillis() - previous.optLong("at") < 5000
+        ) return;
+      }
       next.put(
         new JSONObject()
           .put("ruleId", id)
@@ -153,18 +163,28 @@ public final class AutomationEngine {
       result;
     long now = System.currentTimeMillis();
     try {
-      if (
-        !conditions(r, event)
-      ) return "Skipped: optional conditions did not match.";
+      if (!conditions(r, event)) {
+        result =
+          (event.has("app") ? event.optString("app") + " · " : "") +
+          (test ? "Simulation: " : "Skipped: ") +
+          "optional conditions did not match. No action sent.";
+        log(c, id, result, test);
+        return result;
+      }
       if (test) {
         result = "Simulation: " + action + " would run. No action sent.";
         log(c, id, result, true);
         return result;
       }
-      if (
-        prefs(c).getBoolean("paused", false) || !r.optBoolean("enabled")
-      ) return "Skipped: paused or disabled.";
+      if (prefs(c).getBoolean("paused", false) || !r.optBoolean("enabled")) {
+        result = "Skipped: paused or disabled.";
+        log(c, id, result, false);
+        return result;
+      }
       String eventKey = event.optString("key");
+      if (eventKey.isEmpty()) throw new Exception(
+        "Invalid automation event; no action sent."
+      );
       if (
         prefs(c)
           .getString("seen-" + id, "")
@@ -172,7 +192,17 @@ public final class AutomationEngine {
         eventKey.equals(prefs(c).getString("key-" + id, "")) ||
         now - prefs(c).getLong("last-" + id, 0) <
           Math.max(10, r.optInt("cooldown", 600)) * 1000L
-      ) return "Skipped: duplicate or cooldown.";
+      ) {
+        result =
+          eventKey.equals(prefs(c).getString("key-" + id, "")) ||
+          prefs(c)
+            .getString("seen-" + id, "")
+            .contains("|" + eventKey + "|")
+            ? "Skipped: duplicate event; already handled."
+            : "Skipped: per-rule cooldown is active.";
+        log(c, id, event.optString("app", "") + " · " + result, false);
+        return result;
+      }
       String seen = prefs(c).getString("seen-" + id, "") + "|" + eventKey + "|";
       if (seen.length() > 16000) seen = seen.substring(
         seen.indexOf("|", seen.length() - 12000)
@@ -180,6 +210,12 @@ public final class AutomationEngine {
       prefs(c)
         .edit()
         .putString("seen-" + id, seen)
+        .apply();
+      // Guard failed attempts too: an unsupported/cancelled reply must not loop on notification updates.
+      prefs(c)
+        .edit()
+        .putLong("last-" + id, now)
+        .putString("key-" + id, eventKey)
         .apply();
       if (action.equals("reply")) {
         if (reply == null || reply.actionIntent == null) throw new Exception(
@@ -219,7 +255,15 @@ public final class AutomationEngine {
           .putString("key-" + id, eventKey)
           .putInt(cap, prefs(c).getInt(cap, 0) + 1)
           .apply();
-        reply.actionIntent.send(c, 0, fill);
+        try {
+          reply.actionIntent.send(c, 0, fill);
+        } catch (Exception rejected) {
+          throw new Exception(
+            "Reply action expired or was rejected (" +
+              rejected.getClass().getSimpleName() +
+              "). Delivery was not confirmed."
+          );
+        }
         result = "Reply handed to app. Delivery is controlled by that app.";
       } else if (action.equals("notification")) {
         notify(c, r, null, false);
@@ -288,7 +332,13 @@ public final class AutomationEngine {
       result =
         error.getMessage() == null ? "Action failed." : error.getMessage();
     }
-    log(c, id, result, false);
+    log(
+      c,
+      id,
+      (event.has("app") ? event.optString("app") + " · Matched · " : "") +
+        result,
+      false
+    );
     return result;
   }
 
@@ -302,6 +352,15 @@ public final class AutomationEngine {
       "Notifications disabled. Enable them in Android app settings."
     );
     channels(c);
+    if (
+      Build.VERSION.SDK_INT >= 26 &&
+      c
+        .getSystemService(NotificationManager.class)
+        .getNotificationChannel(alarm ? "automation-alarm" : "automation")
+        .getImportance() == NotificationManager.IMPORTANCE_NONE
+    ) throw new Exception(
+      "Automation notification channel is disabled. Enable it in Android notification settings."
+    );
     Intent open =
       uri == null
         ? c.getPackageManager().getLaunchIntentForPackage(c.getPackageName())
@@ -344,16 +403,15 @@ public final class AutomationEngine {
     JSONObject event,
     Notification.Action reply
   ) {
-    if (prefs(c).getBoolean("paused", false)) return;
     JSONArray list = rules(c);
     for (int i = 0; i < list.length(); i++) {
       JSONObject r = list.optJSONObject(i);
-      if (
-        r == null ||
-        !r.optBoolean("enabled") ||
-        !r.optString("trigger").equals(kind)
-      ) continue;
+      if (r == null || !r.optString("trigger").equals(kind)) continue;
       String id = r.optString("id");
+      if (
+        !kind.equals("message") &&
+        (!r.optBoolean("enabled") || prefs(c).getBoolean("paused", false))
+      ) continue;
       if (kind.equals("battery")) {
         boolean below = event.optInt("battery", 101) < r.optInt("threshold", 5),
           was = prefs(c).getBoolean("below-" + id, false);
@@ -369,10 +427,27 @@ public final class AutomationEngine {
         if (apps != null) for (int j = 0; j < apps.length(); j++) if (
           apps.optString(j).equals(event.optString("app"))
         ) selected = true;
-        if (
-          !selected ||
-          (event.optBoolean("group") && !r.optBoolean("includeGroups"))
-        ) continue;
+        if (!selected) {
+          log(
+            c,
+            id,
+            event.optString("app") +
+              " · Skipped: app not selected for this rule; content not matched.",
+            false
+          );
+          continue;
+        }
+        String skip = prefs(c).getBoolean("paused", false)
+          ? "Pause All is active."
+          : !r.optBoolean("enabled")
+            ? "rule disabled."
+            : event.optBoolean("group") && !r.optBoolean("includeGroups")
+              ? "group conversations excluded."
+              : null;
+        if (skip != null) {
+          log(c, id, event.optString("app") + " · Skipped: " + skip, false);
+          continue;
+        }
         String sender = r.optString("sender");
         if (
           !sender.isEmpty() &&
@@ -380,7 +455,15 @@ public final class AutomationEngine {
             .optString("sender")
             .toLowerCase(Locale.ROOT)
             .contains(sender.toLowerCase(Locale.ROOT))
-        ) continue;
+        ) {
+          log(
+            c,
+            id,
+            event.optString("app") + " · Skipped: sender filter did not match.",
+            false
+          );
+          continue;
+        }
       }
       run(c, r, event, reply, false);
     }
@@ -488,5 +571,18 @@ public final class AutomationEngine {
         );
       }
     } else c.stopService(new Intent(c, AutomationService.class));
+    if (!prefs(c).getBoolean("paused", false)) {
+      try {
+        dispatch(
+          c,
+          "battery",
+          battery(c).put(
+            "key",
+            "battery:refresh:" + System.currentTimeMillis()
+          ),
+          null
+        );
+      } catch (Exception ignored) {}
+    }
   }
 }

@@ -69,6 +69,13 @@ export function validateRule(r: Rule) {
     !Number.isFinite(r.conditions.batteryMax)
   )
     throw Error("Condition battery percentage must be 1–100.");
+  const timePattern = /^([01]\d|2[0-3]):[0-5]\d$/;
+  if (
+    [r.conditions.from, r.conditions.until].some(
+      (t) => t && !timePattern.test(t),
+    )
+  )
+    throw Error("Choose valid condition times.");
   if (!!r.conditions.from !== !!r.conditions.until)
     throw Error("Choose both condition times, or leave both empty.");
   if (!r.name.trim()) throw Error("Give this rule a name.");
@@ -83,7 +90,9 @@ export function validateRule(r: Rule) {
     throw Error("Countdown must be 1–10080 minutes.");
   if (
     r.trigger === "schedule" &&
-    (!/^([01]\d|2[0-3]):[0-5]\d$/.test(r.time) || !r.days.length)
+    (!/^([01]\d|2[0-3]):[0-5]\d$/.test(r.time) ||
+      !r.days.length ||
+      r.days.some((d) => !Number.isInteger(d) || d < 0 || d > 6))
   )
     throw Error("Choose a valid time and at least one weekday.");
   if (r.trigger === "message" && !r.apps.length)

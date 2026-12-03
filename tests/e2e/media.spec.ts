@@ -3,7 +3,7 @@ import { readFile } from "node:fs/promises";
 import { unzipSync } from "fflate";
 async function login(page: any) {
   await page.goto("/");
-  await page.request.post("/api/auth", {data:{password:"Forest88"}});
+  await page.request.post("/api/auth", { data: { password: "Forest88" } });
   await page.reload();
   await expect(
     page.getByRole("heading", { name: "Your tools, within reach." }),
@@ -182,6 +182,33 @@ test("background remover handles real model loading failure without uploading th
   await login(page);
   await page.goto("/settings");
   await page.getByLabel("Allow optional internet features").check();
+  // A full navigation destroys the page; wait for the actual IndexedDB commit, not a timing delay.
+  await expect
+    .poll(() =>
+      page.evaluate(
+        () =>
+          new Promise<boolean>((resolve, reject) => {
+            const open = indexedDB.open("personal-os", 1);
+            open.onerror = () => reject(open.error);
+            open.onsuccess = () => {
+              const db = open.result;
+              const request = db
+                .transaction("records")
+                .objectStore("records")
+                .get("preferences");
+              request.onsuccess = () => {
+                resolve(!!request.result?.data.external);
+                db.close();
+              };
+              request.onerror = () => {
+                reject(request.error);
+                db.close();
+              };
+            };
+          }),
+      ),
+    )
+    .toBe(true);
   await page.goto("/background-remover");
   const buffer = await fixture(page);
   await page

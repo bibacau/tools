@@ -90,9 +90,7 @@ public class PersonalOSPlugin extends Plugin {
         return;
       }
       if (!AutomationEngine.notifications(getContext())) {
-        call.reject(
-          "Enable Tools notifications in Android app settings."
-        );
+        call.reject("Enable Tools notifications in Android app settings.");
         return;
       }
       call.resolve();
@@ -147,25 +145,27 @@ public class PersonalOSPlugin extends Plugin {
           r.optInt("threshold") > 100 ||
           r.optString("text").length() > 2000
         ) throw new Exception("Invalid rule values.");
-        if (r.optBoolean("enabled") && !paused) {
-          if (
-            trigger.equals("message") &&
-            !AutomationEngine.listener(getContext())
-          ) throw new Exception(
-            "Grant Android notification access, then enable the rule again."
-          );
-          if (
-            (!action.equals("vibrate") ||
-              trigger.equals("battery") ||
-              trigger.equals("connected") ||
-              trigger.equals("disconnected")) &&
-            !AutomationEngine.notifications(getContext())
-          ) throw new Exception(
-            "Grant notifications before enabling this rule."
-          );
-        }
       }
       JSONArray old = AutomationEngine.rules(getContext());
+      // Validate first; saved rules survive revoked permissions. Action/status checks report missing access.
+      for (int i = 0; i < next.length(); i++) {
+        JSONObject r = next.getJSONObject(i),
+          previous = null;
+        for (int j = 0; j < old.length(); j++) if (
+          r.optString("id").equals(old.getJSONObject(j).optString("id"))
+        ) previous = old.getJSONObject(j);
+        if (
+          r.optBoolean("enabled") &&
+          "battery".equals(r.optString("trigger")) &&
+          (previous == null ||
+            !previous.optBoolean("enabled") ||
+            previous.optInt("threshold") != r.optInt("threshold") ||
+            AutomationEngine.prefs(getContext()).getBoolean("paused", false))
+        ) AutomationEngine.prefs(getContext())
+          .edit()
+          .remove("below-" + r.optString("id"))
+          .apply();
+      }
       for (int i = 0; i < old.length(); i++) {
         JSONObject r = old.optJSONObject(i);
         if (r != null) getContext()
@@ -193,16 +193,23 @@ public class PersonalOSPlugin extends Plugin {
       if (
         !test && !r.optString("trigger").equals("manual")
       ) throw new Exception("Only manual rules can run on demand.");
-      String result = AutomationEngine.run(
-        getContext(),
-        r,
-        AutomationEngine.battery(getContext()).put(
-          "key",
-          "manual:" + System.currentTimeMillis()
-        ),
-        null,
-        test
+      JSONObject sample = AutomationEngine.battery(getContext()).put(
+        "key",
+        "manual:" + System.currentTimeMillis()
       );
+      if (test && "battery".equals(r.optString("trigger"))) sample.put(
+        "battery",
+        r.optInt("threshold", 5) - 1
+      );
+      if (test && "connected".equals(r.optString("trigger"))) sample.put(
+        "charging",
+        true
+      );
+      if (test && "disconnected".equals(r.optString("trigger"))) sample.put(
+        "charging",
+        false
+      );
+      String result = AutomationEngine.run(getContext(), r, sample, null, test);
       call.resolve(new JSObject().put("result", result));
     } catch (Exception e) {
       call.reject(e.getMessage());

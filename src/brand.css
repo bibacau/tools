@@ -175,3 +175,48 @@
     font-weight: 700;
   }
 }
+
+/* Native dialog supplies focus containment and an inert page behind the editor. */
+.automation-dialog {
+  width: min(560px, calc(100vw - 24px));
+  max-width: calc(100vw - 24px);
+  max-height: calc(100dvh - 32px);
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  color: var(--text);
+  background: var(--panel);
+  box-shadow: 0 24px 90px #0005;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.automation-dialog::backdrop {
+  background: #17251f88;
+  backdrop-filter: blur(3px);
+}
+.automation-dialog .rule-editor {
+  margin: 0;
+  border: 0;
+  box-shadow: none;
+  padding: 20px;
+}
+.automation-dialog .dialog-heading {
+  align-items: center;
+}
+.automation-dialog .dialog-heading button {
+  font-size: 24px;
+  min-width: 44px;
+  min-height: 44px;
+}
+.automation-dialog .dialog-actions {
+  position: sticky;
+  bottom: 0;
+  padding: 12px 0;
+  background: var(--panel);
+  border-top: 1px solid var(--border);
+}
+@media (max-width: 620px) {
+  .automation-dialog .rule-editor {
+    padding: 16px;
+  }
+}

@@ -40,6 +40,7 @@ test("IP discovery and manual lookup show an approximate local map, facts, expor
       ),
     });
   });
+  await page.route("https://ipwho.is/**", route => route.fulfill({ status: 503, body: "unavailable" }));
   await login(page);
   await page.goto("/ip");
   await expect(

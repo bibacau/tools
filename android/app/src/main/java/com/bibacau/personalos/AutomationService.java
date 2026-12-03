@@ -19,6 +19,10 @@ public class AutomationService extends Service {
   }
 
   public int onStartCommand(Intent intent, int flags, int startId) {
+    if (AutomationEngine.prefs(this).getBoolean("paused", false)) {
+      stopSelf();
+      return START_NOT_STICKY;
+    }
     AutomationEngine.channels(this);
     PendingIntent stop = PendingIntent.getBroadcast(
       this,
@@ -104,6 +108,7 @@ public class AutomationService extends Service {
   }
 
   private void stopAlarm() {
+    handler.removeCallbacksAndMessages(null);
     if (player != null) {
       player.release();
       player = null;
@@ -112,6 +117,13 @@ public class AutomationService extends Service {
 
   public void onDestroy() {
     running = false;
+    JSONArray list = AutomationEngine.rules(this);
+    for (int j = 0; j < list.length(); j++) {
+      JSONObject r = list.optJSONObject(j);
+      if (r != null && "alarm".equals(r.optString("action"))) getSystemService(
+        NotificationManager.class
+      ).cancel(r.optString("id").hashCode());
+    }
     if (receiver != null) unregisterReceiver(receiver);
     stopAlarm();
     handler.removeCallbacksAndMessages(null);

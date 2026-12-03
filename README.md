@@ -268,3 +268,7 @@ The review covers 26 routes and 79 desktop/mobile page states, with full-page sc
 Tools is the new name for Personal OS Next, with the same `com.bibacau.personalos.next` package and pinned signing certificate. Install the update over Next; do not uninstall it. Database names, encryption keys, preferences, backup format and PWA start URL remain unchanged. Existing themes and tools are retained.
 
 The home screen now puts search and four working quick actions first, adds compact website shortcuts, and provides Home / Tools / Automation / Web navigation at the bottom of phone screens. The green toolbox icon has scalable source, Android adaptive and monochrome variants, and a maskable PWA version. See [branding sources](docs/branding/README.md) and [release verification](docs/TOOLS-REBRAND-REVIEW.md). The canonical download is `tools.apk`; `personal-os-next.apk` remains an identical compatibility alias.
+
+## Tools 1.5.1 — automation diagnostics and IP fallback
+
+Adds notification match/skip/failure history, per-notification reply detection, Instagram Lite selection, floating automation editing with discard confirmation, persistent collapsible results, native device-side IP requests and an `ipwho.is` fallback. Fixes premature browser schedule/countdown dispatch, manual cooldown/Pause All behavior, stale native alarms after editing, alarm timeout reuse and revoked-permission configuration problems. [Investigation, privacy details, test coverage and physical-device limits](docs/AUTOMATION-IP-FIXES.md).

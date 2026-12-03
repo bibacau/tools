@@ -14,7 +14,8 @@
     "db:migrate": "node --env-file-if-exists=.env server/migrate.js",
     "build:android:web": "VITE_NATIVE=true tsc --noEmit && VITE_NATIVE=true vite build",
     "android:sync": "npm run build:android:web && cap sync android",
-    "android:apk": "npm run android:sync && cd android && ./gradlew --no-daemon --max-workers=2 assembleRelease"
+    "android:apk": "npm run android:sync && cd android && ./gradlew --no-daemon --max-workers=2 assembleRelease",
+    "test:android": "cd android && ./gradlew --no-daemon --max-workers=2 testDebugUnitTest"
   },
   "dependencies": {
     "@capacitor/android": "^8.6.0",

@@ -114,12 +114,12 @@ describe("IP address analysis", () => {
   it("checks that provider results match the requested IP and handles API failures", async () => {
     const fetch = vi
       .fn()
-      .mockResolvedValueOnce(new Response(JSON.stringify({ ip: "1.1.1.1" })))
-      .mockResolvedValueOnce(new Response("limited", { status: 429 }))
-      .mockResolvedValueOnce(new Response("not JSON"));
+      .mockImplementation(() => Promise.resolve(new Response(JSON.stringify({ ip: "1.1.1.1" }))));
     vi.stubGlobal("fetch", fetch);
     await expect(lookupIP("8.8.8.8")).rejects.toThrow("different address");
+    fetch.mockImplementation(() => Promise.resolve(new Response("limited", { status: 429 })));
     await expect(lookupIP("8.8.8.8")).rejects.toThrow("rate-limiting");
+    fetch.mockImplementation(() => Promise.resolve(new Response("not JSON")));
     await expect(lookupIP("8.8.8.8")).rejects.toThrow("invalid JSON");
   });
 });

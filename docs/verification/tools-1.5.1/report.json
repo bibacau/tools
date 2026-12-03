@@ -1,0 +1,35 @@
+{
+  "syntheticData": true,
+  "checks": [
+    {
+      "device": "desktop",
+      "bounds": {
+        "x": 440,
+        "y": 119.71875,
+        "width": 560,
+        "height": 760.5625
+      },
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "documentWidth": 1440,
+      "errors": []
+    },
+    {
+      "device": "mobile",
+      "bounds": {
+        "x": 12,
+        "y": 16,
+        "width": 366,
+        "height": 812
+      },
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "documentWidth": 390,
+      "errors": []
+    }
+  ]
+}
