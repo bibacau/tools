@@ -21,7 +21,7 @@ export function validateBoardProject(value: any) {
     !value.content?.canvas ||
     !Array.isArray(value.content.canvas.objects)
   )
-    throw Error("Invalid Personal OS whiteboard project");
+    throw Error("Invalid Tools whiteboard project");
   if (JSON.stringify(value).length > 10 * 1048576)
     throw Error("Project exceeds the 10 MB limit");
   let nodes = 0;

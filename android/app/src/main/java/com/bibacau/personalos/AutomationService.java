@@ -30,7 +30,7 @@ public class AutomationService extends Service {
       6001,
       new NotificationCompat.Builder(this, "automation-monitor")
         .setSmallIcon(android.R.drawable.ic_popup_reminder)
-        .setContentTitle("Personal OS Next automation")
+        .setContentTitle("Tools automation")
         .setContentText(
           "Local automation is active. Manage or pause rules in Automation."
         )

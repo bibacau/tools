@@ -137,7 +137,7 @@ export default function NotesGate({ children }: { children: ReactNode }) {
               Show recovery key
             </button>
             <label className="file-button">
-              Import Personal OS backup
+              Import Tools / legacy backup
               <input
                 type="file"
                 accept=".json,application/json"

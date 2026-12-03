@@ -101,11 +101,11 @@ export default defineConfig({
         "icon-512.png",
       ],
       manifest: {
-        name: "Personal OS",
-        short_name: "Personal OS",
+        name: "Tools",
+        short_name: "Tools",
         description: "Your everyday tools. Your own space.",
-        theme_color: "#10121b",
-        background_color: "#10121b",
+        theme_color: "#263e35",
+        background_color: "#fff9e8",
         display: "standalone",
         start_url: "/",
         icons: [
@@ -120,6 +120,12 @@ export default defineConfig({
             sizes: "512x512",
             type: "image/png",
             purpose: "any",
+          },
+          {
+            src: "/icon-maskable-512.png",
+            sizes: "512x512",
+            type: "image/png",
+            purpose: "maskable",
           },
           {
             src: "/icon.svg",

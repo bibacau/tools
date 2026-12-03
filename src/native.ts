@@ -26,7 +26,7 @@ export const PersonalOS = new Proxy(bridge, {
       if (!Capacitor.isNativePlatform())
         return Promise.reject(
           new Error(
-            "Secure Android bridge unavailable. Update Android System WebView, then reopen Personal OS Next.",
+            "Secure Android bridge unavailable. Update Android System WebView, then reopen Tools.",
           ),
         );
       let timer: ReturnType<typeof setTimeout>;

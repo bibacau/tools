@@ -84,7 +84,7 @@ async function nativeDownload(
   await Share.share({
     title: name,
     url: file.uri,
-    dialogTitle: "Save or share your Personal OS export",
+    dialogTitle: "Save or share your Tools export",
   });
 }
 

@@ -262,6 +262,9 @@ app.get("/download/personal-os.apk", (req, res) =>
     "personal-os.apk",
   ),
 );
+app.get("/download/tools.apk", (req, res) =>
+  res.download(path.resolve(root, "../downloads/tools.apk"), "tools.apk"),
+);
 app.get("/download/personal-os-next.apk", (req, res) =>
   res.download(
     path.resolve(root, "../downloads/personal-os-next.apk"),
@@ -288,7 +291,7 @@ app.use((e, req, res, _next) => {
 });
 const port = Number(process.env.PORT || 8003);
 const httpServer = app.listen(port, "0.0.0.0", () =>
-  console.log(`Personal OS listening on ${port}`),
+  console.log(`Tools listening on ${port}`),
 );
 
 attachRaces(httpServer, {

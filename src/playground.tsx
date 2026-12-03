@@ -377,7 +377,7 @@ export default function Playground() {
             </label>
           </div>
           <p className="subtle">
-            Preview scripts cannot access Personal OS data. Popups, forms,
+            Preview scripts cannot access Tools data. Popups, forms,
             navigation of the parent, device permissions and nested frames are
             blocked. External resources need HTTPS, CORS/CORP support and
             internet. A script with an infinite loop can still consume browser

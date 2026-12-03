@@ -1,0 +1,177 @@
+/* Tools branding and home refresh; all theme palettes remain selectable. */
+.app .brand .brand-mark {
+  background: none;
+  border: 0;
+  box-shadow: none;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+}
+.brand-icon {
+  width: 40px;
+  height: 40px;
+  display: block;
+  border-radius: 10px;
+}
+.app .brand b {
+  font-size: 26px;
+  letter-spacing: -0.8px;
+}
+.app .brand small {
+  font-size: 7px;
+  letter-spacing: 1px;
+  line-height: 1.8;
+  max-width: 155px;
+}
+.dashboard-quick-actions {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 12px;
+  margin: 20px 0 24px;
+}
+.dashboard-quick-actions > button {
+  display: flex;
+  gap: 12px;
+  align-items: center;
+  justify-content: flex-start;
+  text-align: left;
+  min-height: 100px;
+  padding: 18px 14px;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  color: var(--text);
+}
+.dashboard-quick-actions > button > span:nth-child(2) {
+  flex: 1;
+  min-width: 0;
+}
+.dashboard-quick-actions strong {
+  display: block;
+  font-size: 13px;
+  margin-bottom: 5px;
+}
+.dashboard-quick-actions small {
+  display: block;
+  font-size: 11px;
+  line-height: 1.5;
+}
+.quick-action-icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 34px;
+  width: 34px;
+  height: 38px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  color: var(--accent);
+}
+.dashboard-web-empty {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  padding: 22px 0;
+  margin: 0 0 28px;
+  border-bottom: 1px solid var(--border);
+}
+.dashboard-web-empty h2 {
+  margin-bottom: 8px;
+}
+.dashboard-web-empty p {
+  margin: 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+.dashboard-web-empty button {
+  flex-shrink: 0;
+}
+.mobile-bottom-nav {
+  display: none;
+}
+@media (max-width: 1200px) {
+  .dashboard-quick-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 620px) {
+  .app .content > .main-tabs {
+    display: none;
+  }
+  .app .content {
+    padding-bottom: 100px;
+  }
+  .mobile-bottom-nav {
+    position: fixed;
+    z-index: 20;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 2px;
+    background: var(--panel);
+    border-top: 1px solid var(--border);
+    padding: 7px 8px calc(7px + env(safe-area-inset-bottom, 0px));
+    box-shadow: 0 -4px 20px #0000000a;
+  }
+  .mobile-bottom-nav button {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-width: 0;
+    min-height: 56px;
+    border: 0;
+    border-radius: 10px;
+    background: transparent;
+    color: var(--muted);
+    padding: 6px 2px;
+    font-size: 10px;
+    text-align: center;
+  }
+  .mobile-bottom-nav button.active {
+    color: var(--accent);
+    background: var(--bg);
+    box-shadow: inset 0 -2px var(--accent);
+  }
+  .mobile-bottom-nav button svg {
+    color: inherit;
+  }
+  .dashboard-quick-actions {
+    gap: 9px;
+    margin: 18px 0;
+  }
+  .dashboard-quick-actions > button {
+    min-height: 104px;
+    gap: 9px;
+    padding: 12px 10px;
+    flex-wrap: wrap;
+    align-content: center;
+  }
+  .dashboard-quick-actions > button > svg {
+    display: none;
+  }
+  .dashboard-quick-actions strong {
+    font-size: 12px;
+  }
+  .dashboard-quick-actions small {
+    font-size: 10px;
+  }
+  .dashboard-web-empty {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+  .app .welcome {
+    margin-bottom: 14px;
+  }
+}
+@media (max-width: 620px) {
+  .mobile-bottom-nav button.active {
+    color: var(--text);
+    font-weight: 700;
+  }
+}

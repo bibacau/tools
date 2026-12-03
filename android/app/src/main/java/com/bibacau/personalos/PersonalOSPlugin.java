@@ -91,7 +91,7 @@ public class PersonalOSPlugin extends Plugin {
       }
       if (!AutomationEngine.notifications(getContext())) {
         call.reject(
-          "Enable Personal OS Next notifications in Android app settings."
+          "Enable Tools notifications in Android app settings."
         );
         return;
       }
@@ -414,7 +414,7 @@ public class PersonalOSPlugin extends Plugin {
         prompt.authenticate(
           new BiometricPrompt.PromptInfo.Builder()
             .setTitle("Unlock private Notes")
-            .setSubtitle("Other Personal OS tools remain unlocked")
+            .setSubtitle("Other Tools features remain unlocked")
             .setAllowedAuthenticators(
               BiometricManager.Authenticators.BIOMETRIC_STRONG
             )

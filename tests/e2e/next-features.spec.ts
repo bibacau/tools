@@ -385,7 +385,7 @@ test("legacy backup imports from inside unlocked Notes without locking other too
     ],
   };
   await page
-    .getByLabel("Import Personal OS backup")
+    .getByLabel("Import Tools / legacy backup")
     .setInputFiles({
       name: "legacy-backup.json",
       mimeType: "application/json",

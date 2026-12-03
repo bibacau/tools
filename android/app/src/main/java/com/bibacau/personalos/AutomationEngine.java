@@ -317,7 +317,7 @@ public final class AutomationEngine {
       alarm ? "automation-alarm" : "automation"
     )
       .setSmallIcon(android.R.drawable.ic_popup_reminder)
-      .setContentTitle(r.optString("name", "Personal OS Next"))
+      .setContentTitle(r.optString("name", "Tools"))
       .setContentText(
         uri == null ? r.optString("text") : "Tap to open Spotify track"
       )

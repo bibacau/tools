@@ -569,7 +569,7 @@ export default function TypingRace({ guest = false }: { guest?: boolean }) {
       {guest && (
         <p className="subtle">
           Race guest view only. Your room invite does not unlock any private
-          Personal OS tools.
+          Tools tools.
         </p>
       )}
     </section>

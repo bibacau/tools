@@ -35,30 +35,33 @@ const manifest = badging.match(
 if (
   !manifest ||
   manifest[1] !== "com.bibacau.personalos.next" ||
-  manifest[2] !== "6" ||
-  manifest[3] !== "1.4.0"
+  manifest[2] !== "7" ||
+  manifest[3] !== "1.5.0"
 )
   throw Error("Unexpected APK package or version");
 if (
-  !badging.includes("application-label:'Personal OS Next'") ||
+  !badging.includes("application-label:'Tools'") ||
   badging.includes("application-debuggable")
 )
-  throw Error("APK must be a non-debug Personal OS Next release");
+  throw Error("APK must be a non-debug Tools release");
 const apk = await readFile(apkPath);
 await mkdir("downloads", { recursive: true });
+await writeFile("downloads/tools.apk", apk);
+// Keep existing direct links usable after the rename.
 await writeFile("downloads/personal-os-next.apk", apk);
 await writeFile(
   "downloads/release.json",
   JSON.stringify(
     {
-      name: "Personal OS Next",
-      version: "1.4.0",
-      versionCode: 6,
+      name: "Tools",
+      previousName: "Personal OS Next",
+      version: "1.5.0",
+      versionCode: 7,
       packageId: manifest[1],
       minAndroid: "7.0",
       minSdk: 24,
       targetSdk: 36,
-      file: "personal-os-next.apk",
+      file: "tools.apk",
       sizeBytes: apk.length,
       sha256: createHash("sha256").update(apk).digest("hex"),
       signingCertificateSha256: certificate,

@@ -9,7 +9,7 @@ test("Back returns through tool pages and a directly opened tool has a home fall
   ).toBeVisible();
   await page.getByRole("button", { name: "Go back", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Your everyday, simplified." }),
+    page.getByRole("heading", { name: "Your tools, within reach." }),
   ).toBeVisible();
   await expect(
     page.getByRole("button", { name: "Go back", exact: true }),
@@ -45,7 +45,7 @@ test("Back returns through tool pages and a directly opened tool has a home fall
   ).toBeVisible();
   await page.getByRole("button", { name: "Go back", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Your everyday, simplified." }),
+    page.getByRole("heading", { name: "Your tools, within reach." }),
   ).toBeVisible();
   await page.setViewportSize({ width: 390, height: 844 });
   await page
@@ -56,7 +56,7 @@ test("Back returns through tool pages and a directly opened tool has a home fall
   ).toBeVisible();
   await page.getByRole("button", { name: "Go back", exact: true }).click();
   await expect(
-    page.getByRole("heading", { name: "Your everyday, simplified." }),
+    page.getByRole("heading", { name: "Your tools, within reach." }),
   ).toBeVisible();
   expect(
     await page.evaluate(

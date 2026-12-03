@@ -52,7 +52,7 @@ test("open tools, encrypted Notes, offline reload, reconnect and encrypted confl
     ).toBe(400);
   await page.goto("/");
   await expect(
-    page.getByRole("heading", { name: "Your everyday, simplified." }),
+    page.getByRole("heading", { name: "Your tools, within reach." }),
   ).toBeVisible();
   await context.request.post("/api/auth", { data: { password: "Forest88" } });
   await page.reload();

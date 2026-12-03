@@ -6,7 +6,7 @@ async function login(page: any) {
   await page.request.post("/api/auth", {data:{password:"Forest88"}});
   await page.reload();
   await expect(
-    page.getByRole("heading", { name: "Your everyday, simplified." }),
+    page.getByRole("heading", { name: "Your tools, within reach." }),
   ).toBeVisible();
 }
 async function fixture(page: any) {

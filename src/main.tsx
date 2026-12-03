@@ -12,6 +12,7 @@ import React, { useState, useEffect, useRef, lazy, Suspense } from "react";
 import { createRoot } from "react-dom/client";
 import {
   LayoutDashboard,
+  House,
   Grid2X2,
   Star,
   History,
@@ -38,6 +39,7 @@ import * as store from "./store";
 import { download } from "./utils";
 import "./style.css";
 import "./themes/sunday-picnic.css";
+import "./brand.css";
 import { appearancePreferences, themeNames, themeRevision } from "./themes";
 const RaceGuest = lazy(() => import("./typing-race"));
 const Tool = lazy(() => import("./tools"));
@@ -234,6 +236,12 @@ function App() {
           .includes(query.toLowerCase()) &&
         (category === "All tools" || category === t.category),
     );
+  const section = current
+    ? current.id === "web-shortcut"
+      ? "web"
+      : "all"
+    : page;
+  const pinnedWebsites = store.list("web-shortcut").filter((r) => r.data.home);
   const notes: store.Item[] = [],
     records = store
       .list("record")
@@ -406,11 +414,16 @@ function App() {
           }}
         >
           <span className="brand-mark">
-            <Grid2X2 size={21} />
+            <img
+              className="brand-icon"
+              src="/icon.svg"
+              alt=""
+              width="40"
+              height="40"
+            />
           </span>
           <b>
-            Personal<span>OS</span>
-            <small>YOUR EVERYDAY, SIMPLIFIED</small>
+            Tools<small>SMALL TOOLS. EVERYDAY HELP.</small>
           </b>
         </a>
         <button
@@ -423,7 +436,7 @@ function App() {
         <div className="nav-label">WORKSPACE</div>
         <nav>
           {[
-            { id: "dashboard", name: "Dashboard", icon: LayoutDashboard },
+            { id: "dashboard", name: "Home", icon: LayoutDashboard },
             { id: "all", name: "Tools", icon: Grid2X2 },
             { id: "automation", name: "Automation", icon: Zap },
             { id: "web", name: "Web", icon: Globe },
@@ -432,7 +445,7 @@ function App() {
           ].map((n) => (
             <button
               key={n.id}
-              className={page === n.id ? "active" : ""}
+              className={page === n.id || section === n.id ? "active" : ""}
               onClick={() => go(n.id)}
             >
               <n.icon size={18} />
@@ -529,13 +542,13 @@ function App() {
             >
               <Menu />
             </button>
-            <span>Workspace</span>
+            <span>Tools</span>
             <ChevronRight size={13} />
             <b>
               {current?.name ||
                 (
                   {
-                    dashboard: "Dashboard",
+                    dashboard: "Home",
                     all: "All Tools",
                     favorites: "Favorites",
                     history: "History & Records",
@@ -573,7 +586,8 @@ function App() {
             ].map(([id, name]) => (
               <button
                 key={id}
-                className={page === id ? "active" : ""}
+                className={section === id ? "active" : ""}
+                aria-current={section === id ? "page" : undefined}
                 onClick={() => go(id)}
               >
                 {name}
@@ -585,15 +599,12 @@ function App() {
               <div className="welcome">
                 <div>
                   <span className="eyebrow">
-                    A LITTLE MORE FOCUS. A LITTLE LESS FRICTION.
+                    A LITTLE HELP, ALL IN ONE PLACE.
                   </span>
                   <h1>
-                    Your everyday, simplified<span>.</span>
+                    Your tools, within reach<span>.</span>
                   </h1>
-                  <p>
-                    One space for your ideas, your tasks, and a little bit of
-                    play.
-                  </p>
+                  <p>Pick a tool, make something, and get on with your day.</p>
                 </div>
                 <div className="date-box">
                   <span>
@@ -610,7 +621,6 @@ function App() {
                   </b>
                 </div>
               </div>
-              <WebLinks home />
               <div className="hero-search">
                 <Search size={20} />
                 <input
@@ -622,6 +632,38 @@ function App() {
                 />
                 <kbd>⌘ K</kbd>
               </div>
+              <section
+                className="dashboard-quick-actions"
+                aria-label="Quick actions"
+              >
+                {[
+                  ["notes", "Open Notes", "Keep a private thought"],
+                  ["whiteboard", "Sketch an idea", "A little space to create"],
+                  ["automation", "Automations", "Let a routine help"],
+                  [
+                    "web-shortcut",
+                    "Save a website",
+                    "Keep your favorite links",
+                  ],
+                ].map(([id, title, description]) => {
+                  const Icon =
+                    id === "automation"
+                      ? Zap
+                      : tools.find((t) => t.id === id)!.icon;
+                  return (
+                    <button key={id} onClick={() => go(id)}>
+                      <span className="quick-action-icon">
+                        <Icon size={21} />
+                      </span>
+                      <span>
+                        <strong>{title}</strong>
+                        <small>{description}</small>
+                      </span>
+                      <ArrowUpRight size={16} />
+                    </button>
+                  );
+                })}
+              </section>
               <div className="overview">
                 <div>
                   <span className="overview-icon violet">
@@ -673,6 +715,22 @@ function App() {
                   </span>
                 </div>
               </div>
+              {pinnedWebsites.length ? (
+                <WebLinks home />
+              ) : (
+                <section className="dashboard-web-empty">
+                  <div>
+                    <h2>Your favorite corners of the web.</h2>
+                    <p>
+                      Save a website once. Open it here whenever you need it.
+                    </p>
+                  </div>
+                  <button onClick={() => go("web-shortcut")}>
+                    <Plus size={16} />
+                    Add a website
+                  </button>
+                </section>
+              )}
               {(prefs.widgets || ["favorites", "tools", "activity"]).map(
                 (w: string) => (
                   <React.Fragment key={w}>{widgets[w]}</React.Fragment>
@@ -1037,7 +1095,7 @@ function App() {
                   </div>
                   {install && (
                     <button onClick={() => install.prompt()}>
-                      Install Personal OS
+                      Install Tools
                     </button>
                   )}
                   <p className="subtle">
@@ -1058,7 +1116,7 @@ function App() {
                         try {
                           await store.flushNotes();
                           download(
-                            "personal-os-backup.json",
+                            "tools-backup.json",
                             store.backup(),
                             "application/json",
                           );
@@ -1130,7 +1188,7 @@ function App() {
           )}
           <footer>
             <span>
-              <Check size={13} /> A little less noise. A little more you.
+              <Check size={13} /> Tools for your everyday.
             </span>
             <button title={store.lastSync} onClick={() => void store.sync()}>
               <Cloud size={14} />
@@ -1139,6 +1197,24 @@ function App() {
           </footer>
         </div>
       </main>
+      <nav className="mobile-bottom-nav" aria-label="Main sections">
+        {[
+          { id: "dashboard", label: "Home", icon: House },
+          { id: "all", label: "Tools", icon: Grid2X2 },
+          { id: "automation", label: "Automation", icon: Zap },
+          { id: "web", label: "Web", icon: Globe },
+        ].map((item) => (
+          <button
+            key={item.id}
+            className={section === item.id ? "active" : ""}
+            aria-current={section === item.id ? "page" : undefined}
+            onClick={() => go(item.id)}
+          >
+            <item.icon size={21} />
+            <span>{item.label}</span>
+          </button>
+        ))}
+      </nav>
       {palette && (
         <div className="modal-backdrop" onClick={() => setPalette(false)}>
           <div
@@ -1190,7 +1266,7 @@ if (location.pathname === "/race")
 createRoot(document.getElementById("root")!).render(
   location.pathname === "/race" ? (
     <div className="guest-race">
-      <a href="/">Personal OS</a>
+      <a href="/">Tools</a>
       <h1>Race with friends.</h1>
       <Suspense fallback={<p>Opening race…</p>}>
         <RaceGuest guest />

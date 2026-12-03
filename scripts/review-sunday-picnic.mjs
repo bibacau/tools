@@ -51,7 +51,9 @@ async function metrics(page) {
         })
         .reduce((v, x, i) => v + x * [0.2126, 0.7152, 0.0722][i], 0);
     const low = [];
-    for (const el of document.querySelectorAll("main *, .guest-race *")) {
+    for (const el of document.querySelectorAll(
+      "main *, .guest-race *, .mobile-bottom-nav *",
+    )) {
       if (
         el.children.length ||
         !el.textContent?.trim() ||
@@ -379,7 +381,7 @@ try {
   );
   await writeFile(
     path.join(out, "index.html"),
-    `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Sunday Picnic — every-page visual review</title><style>${style}</style><header><a href="../">← Download Personal OS Next</a><h1>Sunday Picnic, on every page.</h1><p>Five generated references, then actual interactive app screenshots. Desktop 1440px and mobile 390px. All sample notes, rules and links are synthetic. No private user data was used.</p><p><a href="report.json">Raw automated measurements</a> · <a href="https://github.com/bibacau/tools/blob/main/docs/SUNDAY-PICNIC-REVIEW.md">Review notes are in the source repository</a></p></header><nav><a href="#concepts">5 concept images</a><a href="#desktop">Desktop</a><a href="#mobile">Mobile</a></nav><main><section id="concepts"><h2>Design references — generated images, not app screenshots</h2><div class="grid">${concepts.map((n) => `<article class="card"><h3>${n.slice(3).replaceAll("-", " ")}</h3><a href="concepts/${n}.png"><img loading="lazy" src="concepts/${n}.png" alt="Generated ${n} design reference"></a></article>`).join("")}</div></section>${[
+    `<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tools — every-page visual review</title><style>${style}</style><header><a href="../">← Download Tools</a><h1>Tools, refreshed.</h1><p>Current Tools app screenshots, plus the five earlier theme references. Reference images were made before the app rename. Desktop 1440px and mobile 390px. All sample notes, rules and links are synthetic. No private user data was used.</p><p><a href="report.json">Raw automated measurements</a> · <a href="https://github.com/bibacau/tools/blob/main/docs/TOOLS-REBRAND-REVIEW.md">Review notes are in the source repository</a></p></header><nav><a href="#concepts">5 concept images</a><a href="#desktop">Desktop</a><a href="#mobile">Mobile</a></nav><main><section id="concepts"><h2>Design references — generated images, not app screenshots</h2><div class="grid">${concepts.map((n) => `<article class="card"><h3>${n.slice(3).replaceAll("-", " ")}</h3><a href="concepts/${n}.png"><img loading="lazy" src="concepts/${n}.png" alt="Generated ${n} design reference"></a></article>`).join("")}</div></section>${[
       "desktop",
       "mobile",
     ]

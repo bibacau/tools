@@ -71,7 +71,7 @@ try {
   await page.goto("http://127.0.0.1:8006");
 
   await page
-    .getByRole("heading", { name: "Your everyday, simplified." })
+    .getByRole("heading", { name: "Your tools, within reach." })
     .waitFor();
   await page
     .getByRole("button", { name: /Notes A little space/ })
@@ -115,7 +115,7 @@ try {
   );
   await page.getByRole("button", { name: "Go back", exact: true }).click();
   await page
-    .getByRole("heading", { name: "Your everyday, simplified." })
+    .getByRole("heading", { name: "Your tools, within reach." })
     .waitFor();
   assert.equal(
     await page
@@ -131,7 +131,7 @@ try {
     .waitFor();
   await page.getByRole("button", { name: "Go back", exact: true }).click();
   await page
-    .getByRole("heading", { name: "Your everyday, simplified." })
+    .getByRole("heading", { name: "Your tools, within reach." })
     .waitFor();
   await page.goto("http://127.0.0.1:8006/whiteboard");
 

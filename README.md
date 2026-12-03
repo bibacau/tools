@@ -1,6 +1,6 @@
-# Personal OS
+# Tools
 
-[![Download APK — Personal OS for Android](site/assets/download-apk.svg)](https://bibacau.github.io/tools/personal-os-next.apk)
+[![Download APK — Tools for Android](site/assets/download-apk.svg)](https://bibacau.github.io/tools/tools.apk)
 
 [Open the Android download website](https://bibacau.github.io/tools/). Tap the button on your phone, open the downloaded APK, then tap Install.
 
@@ -237,7 +237,7 @@ Network-tool verification: lint, TypeScript/Vite production build, 36 unit tests
 
 ### Personal OS Next signing identity
 
-A new application and key were explicitly authorized after the original key was unavailable in the replacement workspace. The Android application ID and Capacitor appId are `com.bibacau.personalos.next`; the launcher label is Personal OS Next. The Java namespace remains `com.bibacau.personalos` for the existing Activity implementation. Android isolates storage and FileProvider authorities by the new application ID. Do not uninstall the original app to install Next.
+A new application and key were explicitly authorized after the original key was unavailable in the replacement workspace. The Android application ID and Capacitor appId are `com.bibacau.personalos.next`; the launcher label is Tools (renamed in 1.5.0). The Java namespace remains `com.bibacau.personalos` for the existing Activity implementation. Android isolates storage and FileProvider authorities by the new application ID. Do not uninstall the original app to install Next.
 
 For release builds, use the Next private key (`.android-signing/next-release.keystore`, password stored privately in `next-password`) and alias `personal-os`. These files are ignored and are not uploaded. Keep a secure external backup. The public fingerprint is `android/next-signing-certificate.sha256`; the release packaging script rejects an unexpected certificate, original package ID, wrong version or debuggable APK. Do not use this new key to claim compatibility with the original app. The legacy release and its original certificate remain documented in `downloads/legacy/release-1.1.0.json`.
 
@@ -262,3 +262,9 @@ Five ChatGPT-generated design images guide a new applied theme across every app 
 [Five concepts and actual screenshot gallery](https://bibacau.github.io/tools/theme-review/) · [Every-page review and verification](docs/SUNDAY-PICNIC-REVIEW.md).
 
 The review covers 26 routes and 79 desktop/mobile page states, with full-page screenshots, viewport captures, contrast/layout/runtime measurements and manual visual inspection. The updated APK keeps the existing Next package and signing key. Physical Android verification remains separate from browser testing.
+
+## Tools 1.5.0 — name, icon and home refresh
+
+Tools is the new name for Personal OS Next, with the same `com.bibacau.personalos.next` package and pinned signing certificate. Install the update over Next; do not uninstall it. Database names, encryption keys, preferences, backup format and PWA start URL remain unchanged. Existing themes and tools are retained.
+
+The home screen now puts search and four working quick actions first, adds compact website shortcuts, and provides Home / Tools / Automation / Web navigation at the bottom of phone screens. The green toolbox icon has scalable source, Android adaptive and monochrome variants, and a maskable PWA version. See [branding sources](docs/branding/README.md) and [release verification](docs/TOOLS-REBRAND-REVIEW.md). The canonical download is `tools.apk`; `personal-os-next.apk` remains an identical compatibility alias.

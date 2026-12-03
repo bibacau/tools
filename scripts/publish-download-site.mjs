@@ -16,6 +16,7 @@ try {
   git(["read-tree", "HEAD:site"]);
   for (const [source, target] of [
     ["downloads/personal-os.apk", "personal-os.apk"],
+    ["downloads/tools.apk", "tools.apk"],
     ["downloads/personal-os-next.apk", "personal-os-next.apk"],
     ["downloads/release.json", "release.json"],
     ["downloads/legacy/personal-os-1.1.0.apk", "legacy/personal-os-1.1.0.apk"],

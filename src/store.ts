@@ -384,7 +384,7 @@ export async function restore(text: string) {
     !Array.isArray(v.records) ||
     v.records.length > 20000
   )
-    throw Error("Invalid Personal OS backup");
+    throw Error("Invalid Tools or legacy Personal OS backup");
   for (const r of v.records) {
     if (typeof r.id !== "string" || !r.data || typeof r.data.type !== "string")
       throw Error("Invalid record");
@@ -394,7 +394,7 @@ export async function restore(text: string) {
     !vault.isUnlocked()
   )
     throw Error(
-      "Import this legacy backup from inside unlocked Notes, using Import Personal OS backup. Other records are included as copies.",
+      "Import this legacy backup from inside unlocked Notes, using Import Tools / legacy backup. Other records are included as copies.",
     );
   for (const r of v.records)
     await put(

@@ -17,13 +17,14 @@ jobs:
           import hashlib, json, pathlib, re
           root = pathlib.Path('.')
           metadata = json.loads((root/'downloads/release.json').read_text())
-          assert metadata['file'] == 'personal-os-next.apk'
+          assert metadata['file'] == 'tools.apk'
           assert metadata['packageId'] == 'com.bibacau.personalos.next'
           apk = (root/'downloads'/metadata['file']).read_bytes()
           assert len(apk) == metadata['sizeBytes']
           assert hashlib.sha256(apk).hexdigest() == metadata['sha256']
-          assert re.search(r'href="personal-os-next[.]apk(?:[?][^"]*)?"', (root/'site/index.html').read_text())
+          assert re.search(r'href="tools[.]apk(?:[?][^"]*)?"', (root/'site/index.html').read_text())
           (root/'site'/metadata['file']).write_bytes(apk)
+          (root/'site/personal-os-next.apk').write_bytes(apk)
           (root/'site/personal-os.apk').write_bytes((root/'downloads/personal-os.apk').read_bytes())
           import shutil
           shutil.copytree(root/'downloads/legacy', root/'site/legacy', dirs_exist_ok=True)
