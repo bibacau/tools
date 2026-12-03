@@ -1,0 +1,581 @@
+/* Sunday Picnic — shared, interactive UI inspired by five generated concept images.
+   Artwork stays outside work areas. Canvas pixels and user-written previews keep their own colors. */
+:root[data-theme="sunday-picnic"] {
+  color-scheme: light;
+  --bg: #fff9e8;
+  --panel: #fffdf6;
+  --sidebar: #dfe8d5;
+  --text: #263e35;
+  --muted: #596b5c;
+  --border: #c1c7af;
+  --accent: #b84f39;
+  --graph-bg: #fffdf6;
+  --graph-grid: #d7dec7;
+  --graph-axis: #607256;
+  --graph-label: #334d3b;
+  --plot-1: #315c87;
+  --plot-2: #3d7048;
+  --plot-3: #ad4b36;
+  --plot-4: #7e4470;
+  --plot-5: #8a651f;
+  --picnic-sage: #eaf0df;
+  --picnic-blue: #e5edf7;
+  --picnic-coral: #f9e2d6;
+  color: var(--text);
+  background: var(--bg);
+  font-family: "Trebuchet MS", "Segoe UI", system-ui, sans-serif;
+}
+[data-theme="sunday-picnic"] body {
+  background: var(--bg);
+  background-image: radial-gradient(#74815d17 0.6px, transparent 0.6px);
+  background-size: 6px 6px;
+}
+[data-theme="sunday-picnic"] :is(h1, h2, h3) {
+  font-family: Georgia, "Times New Roman", serif;
+  color: var(--text);
+  letter-spacing: -0.035em;
+}
+[data-theme="sunday-picnic"] h1 {
+  font-size: clamp(30px, 3.2vw, 42px);
+}
+[data-theme="sunday-picnic"] h2 {
+  font-size: 21px;
+}
+[data-theme="sunday-picnic"] h3 {
+  font-size: 18px;
+}
+[data-theme="sunday-picnic"] :is(p, label, small, .subtle, .muted, .eyebrow) {
+  color: var(--muted);
+}
+[data-theme="sunday-picnic"]
+  :is(button, input, textarea, select, .file-button) {
+  border-radius: 9px;
+}
+[data-theme="sunday-picnic"] :is(input, textarea, select) {
+  background: var(--panel);
+  color: var(--text);
+  border-color: #abb59d;
+  min-height: 44px;
+}
+[data-theme="sunday-picnic"] :is(input, textarea)::placeholder {
+  color: #637360;
+  opacity: 1;
+}
+[data-theme="sunday-picnic"] :is(input[type="checkbox"], input[type="radio"]) {
+  min-height: 20px;
+  width: 20px;
+  height: 20px;
+  accent-color: #41634c;
+  flex-shrink: 0;
+}
+[data-theme="sunday-picnic"] input[type="range"] {
+  accent-color: #41634c;
+  padding: 0;
+}
+[data-theme="sunday-picnic"] input[type="color"] {
+  min-width: 44px;
+  padding: 4px;
+}
+[data-theme="sunday-picnic"] button {
+  color: var(--text);
+  background: #f4f2e4;
+  border-color: var(--border);
+  min-height: 40px;
+}
+[data-theme="sunday-picnic"] button:hover {
+  background: #e7eddc;
+  border-color: #879b78;
+}
+[data-theme="sunday-picnic"] button.primary,
+[data-theme="sunday-picnic"] .file-button {
+  background: #b84f39;
+  color: #fffdf6;
+  border: 1px solid #9c3f2c;
+}
+[data-theme="sunday-picnic"] button.primary:hover,
+[data-theme="sunday-picnic"] .file-button:hover {
+  background: #9c3f2c;
+}
+[data-theme="sunday-picnic"]
+  :is(button, input, textarea, select, a, summary):focus-visible {
+  outline: 3px solid #3f6854;
+  outline-offset: 3px;
+}
+[data-theme="sunday-picnic"] :is(.panel, .tool-card, .command-palette) {
+  background: var(--panel);
+  border-color: var(--border);
+  box-shadow: 2px 3px 0 #455b3620;
+}
+[data-theme="sunday-picnic"] .panel {
+  border-radius: 14px;
+}
+[data-theme="sunday-picnic"] .tool-card {
+  border-radius: 12px;
+  position: relative;
+  overflow: hidden;
+}
+[data-theme="sunday-picnic"] .tool-card:after {
+  content: "";
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  height: 5px;
+  background-image: repeating-conic-gradient(#c9d6bc 0% 25%, #fffdf6 0% 50%);
+  background-size: 12px 12px;
+  pointer-events: none;
+}
+[data-theme="sunday-picnic"] .tool-card:nth-child(3n + 2):after {
+  background-image: repeating-conic-gradient(#e6b4a2 0% 25%, #fffdf6 0% 50%);
+}
+[data-theme="sunday-picnic"] .tool-card:nth-child(3n):after {
+  background-image: repeating-conic-gradient(#bdcde0 0% 25%, #fffdf6 0% 50%);
+}
+[data-theme="sunday-picnic"] .tool-card:hover {
+  border-color: #71896d;
+  transform: translateY(-2px);
+}
+[data-theme="sunday-picnic"] :is(.card-link, .card-link:hover) {
+  background: transparent;
+}
+[data-theme="sunday-picnic"] .tool-card p {
+  color: var(--muted);
+  line-height: 1.55;
+}
+[data-theme="sunday-picnic"] :is(.tool-icon, .overview-icon, .mini-icon) {
+  background: var(--picnic-sage);
+  color: #385b44;
+  border: 1px solid #c8d4bc;
+}
+[data-theme="sunday-picnic"] :is(.tool-icon.blue, .overview-icon.blue) {
+  background: var(--picnic-blue);
+  color: #3b5676;
+}
+[data-theme="sunday-picnic"]
+  :is(
+    .tool-icon.rose,
+    .tool-icon.pink,
+    .overview-icon.amber,
+    .tool-icon.amber
+  ) {
+  background: var(--picnic-coral);
+  color: #994730;
+}
+[data-theme="sunday-picnic"] .app aside {
+  background: var(--sidebar);
+  border-color: #aeba9d;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+[data-theme="sunday-picnic"] .app aside:after {
+  content: "";
+  min-height: 9px;
+  margin: 0 -18px;
+  display: block;
+  background: repeating-conic-gradient(#d7a28e 0% 25%, #fff5dd 0% 50%) 0/16px
+    16px;
+}
+[data-theme="sunday-picnic"] .brand {
+  color: var(--text);
+  margin-bottom: 32px;
+}
+[data-theme="sunday-picnic"] .brand b {
+  font-family: Georgia, serif;
+  font-size: 22px;
+}
+[data-theme="sunday-picnic"] .brand b > span {
+  color: #a3432f;
+}
+[data-theme="sunday-picnic"] .brand-mark {
+  background: #fff6d4;
+  color: #41634c;
+  box-shadow: 2px 2px 0 #8a9a782e;
+  border: 1px solid #b9c4a7;
+  border-radius: 11px 8px 12px 8px;
+}
+[data-theme="sunday-picnic"]
+  :is(.brand small, .nav-label, .profile small, .eyebrow) {
+  color: #536749;
+}
+[data-theme="sunday-picnic"] nav button {
+  color: #3a5140;
+}
+[data-theme="sunday-picnic"] nav button svg {
+  color: inherit;
+}
+[data-theme="sunday-picnic"] nav button:hover {
+  background: #f2f4e7;
+}
+[data-theme="sunday-picnic"] nav button.active {
+  background: #fff9e8;
+  color: #263e35;
+  box-shadow: 1px 2px 0 #88976b25;
+}
+[data-theme="sunday-picnic"] nav button small {
+  color: #3a5140;
+  border-color: #8c9f7b;
+  background: #fff9e8;
+}
+[data-theme="sunday-picnic"] .private-box {
+  background: #f1f4e6;
+  border: 1px dashed #9cac88;
+}
+[data-theme="sunday-picnic"] .private-box > span {
+  color: #365d42;
+}
+[data-theme="sunday-picnic"] :is(.avatar, .profile > div) {
+  background: #f7edca;
+  border-color: #b7bd9e;
+  color: #334d3b;
+}
+[data-theme="sunday-picnic"] header {
+  background: #fffdf6e8;
+  border-color: var(--border);
+}
+[data-theme="sunday-picnic"]
+  :is(
+    .breadcrumb,
+    .breadcrumb b,
+    .connection,
+    .search-trigger,
+    footer,
+    footer button,
+    .text-button
+  ) {
+  color: #52664f;
+}
+[data-theme="sunday-picnic"] .search-trigger {
+  background: var(--panel);
+  border-color: var(--border);
+}
+[data-theme="sunday-picnic"] .main-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 6px;
+  flex-direction: row;
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 12px;
+}
+[data-theme="sunday-picnic"] .main-tabs button {
+  min-width: 0;
+  max-width: none;
+  min-height: 44px;
+  justify-content: center;
+  text-align: center;
+  border: 1px solid #a9b89a;
+  font-size: 14px;
+}
+[data-theme="sunday-picnic"] .main-tabs button.active {
+  background: #385b44;
+  color: #fffdf6;
+  border-color: #385b44;
+}
+[data-theme="sunday-picnic"] .welcome {
+  position: relative;
+  min-height: 174px;
+  padding: 20px 275px 20px 0;
+  align-items: flex-start;
+}
+[data-theme="sunday-picnic"] .welcome:after {
+  content: "";
+  position: absolute;
+  width: 290px;
+  height: 180px;
+  right: -12px;
+  top: 0;
+  pointer-events: none;
+  background: url("/themes/sunday-picnic/picnic-art.png") center/contain
+    no-repeat;
+}
+[data-theme="sunday-picnic"] .welcome h1 {
+  font-size: clamp(31px, 3.3vw, 44px);
+  line-height: 1.17;
+  max-width: 650px;
+}
+[data-theme="sunday-picnic"] .welcome p {
+  color: #536749;
+  font-size: 14px;
+  max-width: 580px;
+}
+[data-theme="sunday-picnic"] .date-box {
+  display: none;
+}
+[data-theme="sunday-picnic"] :is(.hero-search, .overview) {
+  background: #f4f1d8;
+  border-color: #bdc7a8;
+}
+[data-theme="sunday-picnic"] .hero-search input {
+  background: transparent;
+  min-height: 40px;
+}
+[data-theme="sunday-picnic"] .hero-search kbd {
+  color: #52664f;
+  border-color: #b6bda3;
+}
+[data-theme="sunday-picnic"] .overview b {
+  color: var(--text);
+}
+[data-theme="sunday-picnic"] .overview small {
+  color: #52664f;
+}
+[data-theme="sunday-picnic"] .section-heading h2 span {
+  color: #596b5c;
+  background: #ecf0de;
+  border: 1px solid #c6cfb5;
+}
+[data-theme="sunday-picnic"] :is(.badge, .status-box) {
+  background: #f2f5e8;
+  color: #405d43;
+  border-color: #b3c4a0;
+}
+[data-theme="sunday-picnic"]
+  :is(
+    .filters button.active,
+    .note-list > button.active,
+    .drawing-toolbar button.active
+  ) {
+  background: #dfe8d5;
+  color: #263e35;
+  border-color: #8ea87c;
+}
+[data-theme="sunday-picnic"] .empty {
+  color: var(--muted);
+}
+[data-theme="sunday-picnic"] .empty > svg {
+  color: #5d7955;
+}
+[data-theme="sunday-picnic"] :is(.error, .danger) {
+  color: #a32d26;
+}
+[data-theme="sunday-picnic"] .warning {
+  color: #81521c;
+}
+[data-theme="sunday-picnic"] .correct {
+  color: #24613d;
+}
+[data-theme="sunday-picnic"] .incorrect {
+  color: #a32d26;
+  background: #fbe0d8;
+  text-decoration: underline;
+  text-decoration-style: wavy;
+}
+[data-theme="sunday-picnic"] .typing-passage {
+  color: #536749;
+}
+[data-theme="sunday-picnic"] .test-area {
+  background: #ecf0de;
+  border-color: #b5c6a3;
+  color: var(--text);
+}
+[data-theme="sunday-picnic"] .test-area:hover {
+  background: #e0e9d1;
+}
+[data-theme="sunday-picnic"] .reaction.waiting {
+  background: #f7ded2;
+  border-color: #d79b83;
+}
+[data-theme="sunday-picnic"] .reaction.go,
+[data-theme="sunday-picnic"] .reaction.go:hover {
+  background: #365d42;
+  color: #fffdf6;
+}
+[data-theme="sunday-picnic"] .reaction.go :is(h2, p) {
+  color: #fffdf6;
+}
+[data-theme="sunday-picnic"] .reaction.early {
+  background: #f8e8b8;
+}
+[data-theme="sunday-picnic"]
+  :is(
+    .drop-zone,
+    .image-result,
+    .url-result,
+    .web-link,
+    .network-facts > div,
+    .network-metrics > div,
+    .network-map-panel
+  ) {
+  border-color: #bcc9ad;
+  background-color: #fffdf6;
+}
+[data-theme="sunday-picnic"] .drop-zone {
+  background: #eff3e5;
+  border-style: dashed;
+}
+[data-theme="sunday-picnic"] .drop-zone.dragging {
+  background: #dfe9d1;
+  border-color: #41634c;
+}
+[data-theme="sunday-picnic"] .web-link {
+  min-height: 100px;
+  align-items: flex-start;
+}
+[data-theme="sunday-picnic"] .web-link > span {
+  color: #9c3f2c;
+}
+[data-theme="sunday-picnic"] .rule-editor :is(h3, summary) {
+  color: #365d42;
+}
+[data-theme="sunday-picnic"] .rule-editor h3 {
+  padding: 8px 12px;
+  border-left: 4px solid #91a77e;
+  background: #eaf0df;
+}
+[data-theme="sunday-picnic"]
+  :is(.rule-editor fieldset, .rule-row, .shortcut-row) {
+  border-color: var(--border);
+}
+[data-theme="sunday-picnic"] :is(.preview-console, .network-raw) {
+  background: #f4f3e8;
+  color: #263e35;
+}
+[data-theme="sunday-picnic"] .preview-scroll {
+  background: #e5eadc;
+}
+[data-theme="sunday-picnic"] .command-row {
+  background: transparent;
+}
+[data-theme="sunday-picnic"] .command-row:hover {
+  background: #eaf0df;
+}
+[data-theme="sunday-picnic"] .modal-backdrop {
+  background: #263e3580;
+}
+[data-theme="sunday-picnic"] .graph-svg {
+  --graph-bg: #fffdf6;
+  --graph-grid: #d7dec7;
+  --graph-axis: #607256;
+  --graph-label: #334d3b;
+}
+[data-theme="sunday-picnic"] .graph-svg > rect {
+  fill: var(--graph-bg);
+}
+[data-theme="sunday-picnic"] .graph-svg > g[stroke="#29303e"] {
+  stroke: var(--graph-grid);
+}
+[data-theme="sunday-picnic"] .graph-svg > g[stroke="#7f8b9f"] {
+  stroke: var(--graph-axis);
+}
+[data-theme="sunday-picnic"] .graph-svg text {
+  fill: var(--graph-label);
+}
+[data-theme="sunday-picnic"] .guest-race {
+  padding-top: 24px;
+}
+@media (max-width: 900px) {
+  [data-theme="sunday-picnic"] .welcome {
+    padding-right: 220px;
+    min-height: 170px;
+  }
+  [data-theme="sunday-picnic"] .welcome:after {
+    width: 225px;
+    height: 160px;
+    top: 24px;
+  }
+}
+@media (max-width: 620px) {
+  [data-theme="sunday-picnic"] .content {
+    padding-top: 20px;
+  }
+  [data-theme="sunday-picnic"] .welcome {
+    padding: 8px 0 106px;
+    min-height: 0;
+  }
+  [data-theme="sunday-picnic"] .welcome:after {
+    width: 190px;
+    height: 112px;
+    right: 0;
+    top: auto;
+    bottom: -4px;
+  }
+  [data-theme="sunday-picnic"] .main-tabs {
+    gap: 5px;
+    margin-bottom: 20px;
+  }
+  [data-theme="sunday-picnic"] .main-tabs button {
+    padding: 10px 4px;
+    font-size: 12px;
+  }
+  [data-theme="sunday-picnic"] :is(button, .file-button) {
+    min-height: 44px;
+  }
+  [data-theme="sunday-picnic"] .tool-title h1 {
+    font-size: 28px;
+  }
+  [data-theme="sunday-picnic"] .section-heading {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  [data-theme="sunday-picnic"] .app aside:after {
+    margin-top: 12px;
+  }
+  [data-theme="sunday-picnic"] .whiteboard .actions button {
+    min-height: 44px;
+  }
+}
+[data-theme="sunday-picnic"] :is(.card-bottom, .card-bottom svg) {
+  color: #536749;
+}
+[data-theme="sunday-picnic"] kbd {
+  background: #fffdf6;
+  color: #52664f;
+  border-color: #b6bda3;
+}
+[data-theme="sunday-picnic"] aside nav button {
+  background: transparent;
+}
+[data-theme="sunday-picnic"] aside nav button:hover {
+  background: #f1f4e7;
+}
+[data-theme="sunday-picnic"] aside nav button.active {
+  background: #fff9e8;
+  border-left: 3px solid #91a77e;
+}
+[data-theme="sunday-picnic"] .favorite {
+  background: transparent;
+  color: #607256;
+}
+[data-theme="sunday-picnic"] .favorite.selected {
+  color: #a3432f;
+}
+[data-theme="sunday-picnic"] .tool-card p {
+  font-size: 12px;
+}
+[data-theme="sunday-picnic"] .card-bottom {
+  font-size: 11px;
+}
+[data-theme="sunday-picnic"] .favorite {
+  min-width: 44px;
+}
+/* Explicit minimums keep the graph's controls inside a phone-sized grid cell. */
+[data-theme="sunday-picnic"] .graph-layout > div {
+  min-width: 0;
+}
+[data-theme="sunday-picnic"] .equation .actions input[type="color"] {
+  width: 44px;
+  min-width: 44px;
+  max-width: 44px;
+  flex: 0 0 44px;
+}
+[data-theme="sunday-picnic"] .equation .actions input:not([type="color"]) {
+  width: 0;
+  min-width: 0;
+  flex: 1 1 0;
+}
+[data-theme="sunday-picnic"] .equation .actions button {
+  flex: 0 0 40px;
+}
+[data-theme="sunday-picnic"] .range-grid {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+[data-theme="sunday-picnic"] .range-grid input {
+  min-width: 0;
+}
+[data-theme="sunday-picnic"] .web-link > svg {
+  color: #9c3f2c;
+}
+@media (max-width: 900px) {
+  [data-theme="sunday-picnic"] .graph-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

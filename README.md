@@ -254,3 +254,11 @@ This release keeps the existing Next package, certificate and local database. It
 The release is versionCode 5. Do not generate another key for an update. Physical Android biometric, reply, Spotify and background checks are still required; browser mocks are not device verification.
 
 Next 1.3.0 automated verification: 42 unit tests, 22 browser scenarios, ESLint, production/native web builds, the native-boundary mobile harness, Android release assembly/lint and pinned-certificate/manifest/ZIP/asset/checksum checks. Hardware biometric, third-party reply, Spotify and background-service behavior remain unverified. See the tracker for the precise test scope.
+
+## Sunday Picnic theme — Personal OS Next 1.4.0
+
+Five ChatGPT-generated design images guide a new applied theme across every app page, including the guest race. It uses buttercream, forest ink, sage/coral accents and a local transparent picnic illustration. Existing themes, functions and saved records remain available. Explicit subsequent theme choices persist.
+
+[Five concepts and actual screenshot gallery](https://bibacau.github.io/tools/theme-review/) · [Every-page review and verification](docs/SUNDAY-PICNIC-REVIEW.md).
+
+The review covers 26 routes and 79 desktop/mobile page states, with full-page screenshots, viewport captures, contrast/layout/runtime measurements and manual visual inspection. The updated APK keeps the existing Next package and signing key. Physical Android verification remains separate from browser testing.

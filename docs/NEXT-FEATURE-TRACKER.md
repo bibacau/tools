@@ -1,5 +1,7 @@
 # Personal OS Next 1.3.0 implementation and verification
 
+The current download is now Next 1.4.0; this document records the preceding feature work. See [Sunday Picnic review](SUNDAY-PICNIC-REVIEW.md) for the latest theme release.
+
 Update target: **`com.bibacau.personalos.next`**, versionCode **5**, existing Next release certificate. No signing key was generated or replaced. Install over Next 1.2.0; do not uninstall it first.
 
 | Requested item | Implemented | Verified | Still limited / unverified |

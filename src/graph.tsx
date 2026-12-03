@@ -3,8 +3,20 @@ import { Plus, Download, Save, RotateCcw } from "lucide-react";
 import { expression } from "./math";
 import * as store from "./store";
 import { download } from "./utils";
-const colors = ["#a595ff", "#65d1b9", "#f1b567", "#f28caa", "#6caafa"];
+const defaultColors = ["#a595ff", "#65d1b9", "#f1b567", "#f28caa", "#6caafa"];
 export default function Graph() {
+  const styles = getComputedStyle(document.documentElement);
+  const css = (name: string, fallback: string) =>
+    styles.getPropertyValue(name).trim() || fallback;
+  const colors = defaultColors.map((color, index) =>
+    css("--plot-" + (index + 1), color),
+  );
+  const graphPalette = {
+    background: css("--graph-bg", "#151923"),
+    grid: css("--graph-grid", "#29303e"),
+    axis: css("--graph-axis", "#7f8b9f"),
+    label: css("--graph-label", "#adb6c8"),
+  };
   const [equations, setEquations] = useState([
       { text: "sin(x)", color: colors[0] },
       { text: "x^2 / 10", color: colors[1] },
@@ -67,7 +79,7 @@ export default function Graph() {
               c.width = width;
               c.height = height;
               const ctx = c.getContext("2d")!;
-              ctx.fillStyle = "#151923";
+              ctx.fillStyle = graphPalette.background;
               ctx.fillRect(0, 0, width, height);
               ctx.drawImage(img, 0, 0);
               c.toBlob((b) => b && download(name + ".png", b));
@@ -206,10 +218,14 @@ export default function Graph() {
                 <rect width={width} height={height} />
               </clipPath>
             </defs>
-            <rect width={width} height={height} fill="#151923" />
+            <rect
+              width={width}
+              height={height}
+              fill={graphPalette.background}
+            />
             {grid &&
               Array.from({ length: 21 }, (_, i) => (
-                <g key={i} stroke="#29303e" strokeWidth="1">
+                <g key={i} stroke={graphPalette.grid} strokeWidth="1">
                   <line
                     x1={(i * width) / 20}
                     x2={(i * width) / 20}
@@ -225,10 +241,10 @@ export default function Graph() {
                 </g>
               ))}
             {axes && (
-              <g stroke="#7f8b9f">
+              <g stroke={graphPalette.axis}>
                 <line x1={sx(0)} x2={sx(0)} y1="0" y2={height} />
                 <line x1="0" x2={width} y1={sy(0)} y2={sy(0)} />
-                <text x="12" y="24" fill="#adb6c8" stroke="none">
+                <text x="12" y="24" fill={graphPalette.label} stroke="none">
                   x: {range.xmin.toFixed(1)} … {range.xmax.toFixed(1)} · y:{" "}
                   {range.ymin.toFixed(1)} … {range.ymax.toFixed(1)}
                 </text>

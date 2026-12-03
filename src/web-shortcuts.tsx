@@ -1,3 +1,4 @@
+import { ExternalLink } from "lucide-react";
 import { useState } from "react";
 import * as store from "./store";
 import { nativeApp } from "./platform";
@@ -32,7 +33,7 @@ export function WebLinks({ home = false }: { home?: boolean }) {
               void openWebsite(r.data.url).catch((e) => setError(e.message))
             }
           >
-            <span aria-hidden="true">↗</span>
+            <ExternalLink size={18} aria-hidden="true" />
             <strong>{r.data.name}</strong>
             <small>
               {r.data.group || "Web"} · {new URL(r.data.url).hostname}

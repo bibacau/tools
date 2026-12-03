@@ -1,3 +1,5 @@
+import { HighlightStyle, syntaxHighlighting } from "@codemirror/language";
+import { tags } from "@lezer/highlight";
 import bootstrapSource from "./preview-bootstrap.js?raw";
 import { useState, useEffect, useRef, useMemo } from "react";
 import CodeMirror, { EditorView } from "@uiw/react-codemirror";
@@ -15,6 +17,19 @@ type Project = {
   css: string;
   js: string;
 };
+const picnicHighlight = syntaxHighlighting(
+  HighlightStyle.define([
+    { tag: [tags.tagName, tags.typeName], color: "#2c6045" },
+    {
+      tag: [tags.attributeName, tags.variableName, tags.propertyName],
+      color: "#315c87",
+    },
+    { tag: tags.string, color: "#a3432f" },
+    { tag: [tags.keyword, tags.bool, tags.null], color: "#714169" },
+    { tag: [tags.number, tags.integer, tags.float], color: "#82591c" },
+    { tag: tags.comment, color: "#596b5c", fontStyle: "italic" },
+  ]),
+);
 export default function Playground() {
   const rows = store.list("playground"),
     [selected, setSelected] = useState(() => {
@@ -27,7 +42,13 @@ export default function Playground() {
       ...templates["Hello world"],
     }),
     [tab, setTab] = useState<"html" | "css" | "js">("html"),
-    [theme, setTheme] = useState<"dark" | "light">("dark"),
+    [theme, setTheme] = useState<"dark" | "light">(() =>
+      ["sunday-picnic", "pocket-post", "cozy-forest", "light"].includes(
+        document.documentElement.dataset.theme || "",
+      )
+        ? "light"
+        : "dark",
+    ),
     [width, setWidth] = useState("100%"),
     [preview, setPreview] = useState(0),
     [auto, setAuto] = useState(true),
@@ -386,6 +407,10 @@ export default function Playground() {
                 height="440px"
                 theme={theme}
                 extensions={[
+                  ...(theme === "light" &&
+                  document.documentElement.dataset.theme === "sunday-picnic"
+                    ? [picnicHighlight]
+                    : []),
                   EditorView.contentAttributes.of({
                     "aria-label": tab.toUpperCase() + " editor",
                   }),

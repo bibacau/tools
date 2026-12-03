@@ -37,6 +37,8 @@ import { tools } from "./catalog";
 import * as store from "./store";
 import { download } from "./utils";
 import "./style.css";
+import "./themes/sunday-picnic.css";
+import { appearancePreferences, themeNames, themeRevision } from "./themes";
 const RaceGuest = lazy(() => import("./typing-race"));
 const Tool = lazy(() => import("./tools"));
 function App() {
@@ -148,13 +150,14 @@ function App() {
   useEffect(() => {
     if (page !== "notes") store.lockNotes();
   }, [page]);
-  const prefs = store.get("preferences") || {
+  const storedPrefs = store.get("preferences") || {
     type: "preferences",
     favorites: ["notes", "units", "wheel"],
     theme: "dark",
     external: false,
     widgets: ["favorites", "tools", "activity"],
   };
+  const prefs = appearancePreferences(storedPrefs);
   useEffect(() => {
     document.documentElement.dataset.theme =
       prefs.theme === "system"
@@ -164,17 +167,24 @@ function App() {
         : prefs.theme;
     document.documentElement.style.setProperty(
       "--accent",
-      prefs.theme === "cozy-forest"
-        ? "#a65d36"
-        : prefs.theme === "pocket-post"
-          ? "#b55341"
-          : prefs.accent || "#9c8bff",
+      prefs.theme === "sunday-picnic"
+        ? "#b84f39"
+        : prefs.theme === "cozy-forest"
+          ? "#a65d36"
+          : prefs.theme === "pocket-post"
+            ? "#b55341"
+            : prefs.accent || "#9c8bff",
     );
     document.documentElement.dataset.motion =
       prefs.motion === false ? "off" : "on";
   }, [prefs.theme, prefs.accent, prefs.motion]);
   const savePrefs = (v: any) =>
-    void store.put("preferences", { ...prefs, ...v });
+    void store.put("preferences", {
+      ...prefs,
+      previousTheme: storedPrefs.previousTheme || storedPrefs.theme,
+      themeRevision,
+      ...v,
+    });
   const favorite = (id: string) =>
     savePrefs({
       favorites: prefs.favorites
@@ -530,6 +540,8 @@ function App() {
                     favorites: "Favorites",
                     history: "History & Records",
                     settings: "Settings",
+                    automation: "Automation",
+                    web: "Web",
                   } as any
                 )[page] ||
                 "Dashboard"}
@@ -540,7 +552,11 @@ function App() {
               <i className={online ? "" : "offline"} />
               {online ? "Local-first" : "Offline"}
             </span>
-            <button className="search-trigger" onClick={() => setPalette(true)}>
+            <button
+              className="search-trigger"
+              aria-label="Quick search"
+              onClick={() => setPalette(true)}
+            >
               <Search size={16} />
               <span>Quick search</span>
               <kbd>⌘ K</kbd>
@@ -809,19 +825,9 @@ function App() {
                       value={prefs.theme}
                       onChange={(e) => savePrefs({ theme: e.target.value })}
                     >
-                      {[
-                        "dark",
-                        "light",
-                        "system",
-                        "cozy-forest",
-                        "pocket-post",
-                      ].map((x) => (
-                        <option key={x} value={x}>
-                          {x === "cozy-forest"
-                            ? "Cozy forest"
-                            : x === "pocket-post"
-                              ? "Pocket Post"
-                              : x}
+                      {Object.entries(themeNames).map(([value, label]) => (
+                        <option key={value} value={value}>
+                          {label}
                         </option>
                       ))}
                     </select>
@@ -830,10 +836,28 @@ function App() {
                     Accent color
                     <input
                       type="color"
-                      value={prefs.accent || "#9c8bff"}
+                      value={
+                        prefs.theme === "sunday-picnic"
+                          ? "#b84f39"
+                          : prefs.theme === "cozy-forest"
+                            ? "#a65d36"
+                            : prefs.theme === "pocket-post"
+                              ? "#b55341"
+                              : prefs.accent || "#9c8bff"
+                      }
+                      disabled={[
+                        "sunday-picnic",
+                        "cozy-forest",
+                        "pocket-post",
+                      ].includes(prefs.theme)}
+                      aria-describedby="accent-help"
                       onChange={(e) => savePrefs({ accent: e.target.value })}
                     />
                   </label>
+                  <small id="accent-help">
+                    Sunday Picnic, Pocket Post and Cozy forest use their own
+                    palettes. Custom accents apply to Dark, Light and System.
+                  </small>
                   <label className="check">
                     <input
                       type="checkbox"
@@ -1160,6 +1184,9 @@ function App() {
     </div>
   );
 }
+// Guest race pages share the application theme without opening private storage.
+if (location.pathname === "/race")
+  document.documentElement.dataset.theme = "sunday-picnic";
 createRoot(document.getElementById("root")!).render(
   location.pathname === "/race" ? (
     <div className="guest-race">
