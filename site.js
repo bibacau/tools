@@ -10,7 +10,7 @@ fetch("release.json", { cache: "no-store" })
     document.getElementById("hash").textContent = "SHA-256: " + r.sha256;
     document.querySelectorAll("a.download").forEach((link) => {
       link.href =
-        "personal-os-next.apk?v=" +
+        "tools.apk?v=" +
         encodeURIComponent(r.version) +
         "&sha=" +
         r.sha256.slice(0, 12);
