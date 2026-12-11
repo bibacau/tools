@@ -137,6 +137,37 @@ public class PersonalOSPlugin extends Plugin {
   }
 
   @PluginMethod
+  public void configureWebWidget(PluginCall call) {
+    if (!safe(call)) return;
+    try {
+      WebGardenWidget.configure(
+        getContext(),
+        new JSONArray(call.getString("links", "[]")),
+        new JSONObject(call.getString("settings", "{}"))
+      );
+      call.resolve();
+    } catch (Exception error) {
+      call.reject("Widget configuration failed: " + error.getMessage());
+    }
+  }
+
+  @PluginMethod
+  public void pinWebWidget(PluginCall call) {
+    if (!safe(call)) return;
+    android.appwidget.AppWidgetManager manager =
+      android.appwidget.AppWidgetManager.getInstance(getContext());
+    boolean requested =
+      android.os.Build.VERSION.SDK_INT >= 26 &&
+      manager.isRequestPinAppWidgetSupported() &&
+      manager.requestPinAppWidget(
+        new ComponentName(getContext(), WebGardenWidget.class),
+        null,
+        null
+      );
+    call.resolve(new JSObject().put("requested", requested));
+  }
+
+  @PluginMethod
   public void recordingScreen(PluginCall call) {
     if (!safe(call)) return;
     boolean active = call.getBoolean("active", false);

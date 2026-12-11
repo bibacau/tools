@@ -1,3 +1,9 @@
+async function boardAction(page: any, group: string, name: string) {
+  const target = page.getByRole("button", { name, exact: true });
+  if (!(await target.isVisible()))
+    await page.getByRole("button", { name: group, exact: true }).click();
+  await target.click();
+}
 import { test, expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 test.use({
@@ -15,6 +21,7 @@ test("whiteboard full-screen keeps controls, two-finger grab/zoom cancels stray 
     .getByRole("button", { name: "New whiteboard", exact: true })
     .click();
   await page.getByRole("button", { name: "Pen", exact: true }).click();
+  await page.getByRole("button", { name: "Surface", exact: true }).click();
   await page.getByLabel("Whiteboard background").selectOption("white");
   await page.getByRole("button", { name: "Full screen", exact: true }).click();
   await expect(page.locator(".whiteboard")).toHaveClass(/is-fullscreen/);
@@ -32,6 +39,10 @@ test("whiteboard full-screen keeps controls, two-finger grab/zoom cancels stray 
     name: "Interactive whiteboard canvas",
   });
   const box = (await host.boundingBox())!;
+  expect(box.y).toBe(0);
+  expect(box.height).toBe(844);
+  await expect(page.getByLabel("Whiteboard background")).toHaveCount(0);
+  await expect(page.locator(".board-save-status")).toBeHidden();
   const client = await context.newCDPSession(page);
   const touch = (
     type: string,
@@ -92,9 +103,7 @@ test("whiteboard full-screen keeps controls, two-finger grab/zoom cancels stray 
     .getByRole("button", { name: "Exit full screen", exact: true })
     .click();
   const event = page.waitForEvent("download");
-  await page
-    .getByRole("button", { name: "Editable project", exact: true })
-    .click();
+  await boardAction(page, "Export", "Editable project");
   const value = JSON.parse(
     await readFile((await (await event).path())!, "utf8"),
   );
@@ -108,6 +117,7 @@ test("whiteboard full-screen keeps controls, two-finger grab/zoom cancels stray 
   expect(text.text).toContain("Hello");
   await expect(page.getByRole("status")).toContainText("Saved");
   await page.reload();
+  await page.getByRole("button", { name: "Surface", exact: true }).click();
   await expect(page.getByLabel("Whiteboard background")).toHaveValue("white");
   await expect(page.locator(".board-help")).toContainText("2 objects");
   await page.getByRole("button", { name: "Full screen", exact: true }).click();
@@ -148,4 +158,53 @@ test("lucky wheel is fully visible on a narrow phone, omits zero-weight wedges a
     page.getByRole("button", { name: "Give it a spin" }),
   ).toBeDisabled();
   expect(await wheel.locator("path").count()).toBe(0);
+});
+
+test("selecting existing colored text preserves its fill and font until explicitly changed", async ({
+  page,
+}) => {
+  await page.goto("/whiteboard");
+  await page
+    .getByLabel("Import project", { exact: true })
+    .setInputFiles({
+      name: "existing.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(
+        JSON.stringify({
+          format: "personal-os-whiteboard",
+          version: 1,
+          name: "Existing colors",
+          content: {
+            canvas: {
+              version: "6.0.0",
+              objects: [
+                {
+                  type: "Textbox",
+                  text: "Keep red",
+                  left: 30,
+                  top: 30,
+                  width: 180,
+                  fontSize: 24,
+                  fontFamily: "Georgia",
+                  fill: "#b80000",
+                },
+              ],
+            },
+            viewport: [1, 0, 0, 1, 0, 0],
+          },
+        }),
+      ),
+    });
+  const canvas = page.locator("canvas.upper-canvas");
+  await canvas.click({ position: { x: 65, y: 45 } });
+  await page.getByRole("button", { name: "Export", exact: true }).click(); // exporting must not replace existing ink
+  const event = page.waitForEvent("download");
+  await page
+    .getByRole("button", { name: "Editable project", exact: true })
+    .click();
+  const result = JSON.parse(
+    await readFile((await (await event).path())!, "utf8"),
+  );
+  expect(result.content.canvas.objects[0].fill).toBe("#b80000");
+  expect(result.content.canvas.objects[0].fontFamily).toBe("Georgia");
 });

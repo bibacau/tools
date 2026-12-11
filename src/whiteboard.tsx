@@ -1,3 +1,34 @@
+import {
+  Undo2,
+  Redo2,
+  MousePointer2,
+  PenLine,
+  Hand,
+  Eraser,
+  Type,
+  Shapes,
+  Plus,
+  Square,
+  Circle,
+  Minus,
+  ArrowUpRight,
+  Triangle,
+  ChevronDown,
+  Minimize2,
+  Maximize2,
+  SlidersHorizontal,
+  X,
+  Image as ImageIcon,
+  Layers,
+  Download,
+  Grid2X2,
+  ZoomIn,
+  ZoomOut,
+  RotateCcw,
+  Group,
+  Ungroup,
+  Trash2,
+} from "lucide-react";
 import { installBoardTouch } from "./whiteboard-touch";
 import { useState, useEffect, useRef } from "react";
 import * as f from "fabric";
@@ -14,6 +45,13 @@ type Active = {
   content: Content;
   dirty: boolean;
 };
+function BoardButton({ label, icon: Icon, ...props }: any) {
+  return (
+    <button type="button" aria-label={label} title={label} {...props}>
+      <Icon size={18} aria-hidden="true" />
+    </button>
+  );
+}
 export default function Whiteboard() {
   const rows = store.list("whiteboard"),
     [id, setId] = useState(() => {
@@ -22,7 +60,7 @@ export default function Whiteboard() {
     }),
     [name, setName] = useState(""),
     [tool, setTool] = useState("select"),
-    [color, setColor] = useState("#8270f9"),
+    [color, setColor] = useState("#263e35"),
     [opacity, setOpacity] = useState(1),
     [stroke, setStroke] = useState(3),
     [font, setFont] = useState("Arial"),
@@ -30,6 +68,7 @@ export default function Whiteboard() {
     [grid, setGrid] = useState(true),
     [full, setFull] = useState(false),
     [settingsOpen, setSettingsOpen] = useState(false),
+    [panel, setPanel] = useState<string | null>(null),
     [snap, setSnap] = useState(false),
     [zoom, setZoom] = useState(1),
     [status, setStatus] = useState(""),
@@ -57,7 +96,7 @@ export default function Whiteboard() {
     }
     setFull(true);
     setSettingsOpen(false);
-    void root.current?.requestFullscreen?.().catch(() => {});
+    setPanel(null); // In-app full screen keeps Android's clock and battery status bar visible.
   };
   useEffect(() => {
     if (!full) return;
@@ -150,6 +189,9 @@ export default function Whiteboard() {
       if (o instanceof f.Textbox || o instanceof f.IText) {
         setFont(o.fontFamily);
         setFontSize(o.fontSize);
+        if (typeof o.fill === "string")
+          setColor("#" + new f.Color(o.fill).toHex());
+        setOpacity(o.opacity);
       }
       setSelection({
         left: Math.round(o.left),
@@ -715,14 +757,15 @@ export default function Whiteboard() {
       }, 0);
     }
   }
-  useEffect(() => {
+  function styleSelectedText(values: Record<string, any>) {
     const o = canvas.current?.getActiveObject();
     if (o instanceof f.Textbox || o instanceof f.IText) {
-      o.set({ fontFamily: font, fontSize, fill: color, opacity });
+      o.set(values);
       canvas.current?.requestRenderAll();
       snapshot();
+      selected();
     }
-  }, [font, fontSize, color, opacity]);
+  }
   async function addImages(files: File[]) {
     for (const file of files) {
       try {
@@ -923,7 +966,7 @@ export default function Whiteboard() {
           ))}
         </select>
         <button className="primary" onClick={add}>
-          New whiteboard
+          <Plus size={16} /> New whiteboard
         </button>
         <button
           disabled={!id}
@@ -1009,276 +1052,524 @@ export default function Whiteboard() {
             />
           </label>
           <fieldset className="board-controls" disabled={!boardReady}>
+            <nav
+              className="board-group-rail"
+              aria-label="More whiteboard tools"
+            >
+              {[
+                ["shapes", "Shapes", Shapes],
+                ["insert", "Insert", ImageIcon],
+                ["arrange", "Arrange", Layers],
+                ["surface", "Surface", Grid2X2],
+                ["export", "Export", Download],
+              ].map(([key, label, Icon]: any) => (
+                <button
+                  key={key}
+                  aria-expanded={panel === key}
+                  onClick={() => {
+                    setSettingsOpen(false);
+                    setPanel(panel === key ? null : key);
+                  }}
+                >
+                  <Icon size={16} />
+                  <span>{label}</span>
+                  <ChevronDown size={12} />
+                </button>
+              ))}
+            </nav>
             <div
               className="board-quickbar"
               role="toolbar"
               aria-label="Whiteboard tools"
             >
-              <button
-                disabled={historyIndex === 0}
-                onClick={() => void undo(-1)}
-              >
-                Undo
-              </button>
-              <button
-                disabled={historyIndex >= historyLength - 1}
-                onClick={() => void undo(1)}
-              >
-                Redo
-              </button>
-              {[
-                ["select", "Select"],
-                ["pen", "Pen"],
-                ["grab", "Grab"],
-                ["eraser", "Eraser"],
-                ["text", "Text"],
-              ].map(([mode, label]) => (
-                <button
-                  key={mode}
-                  aria-pressed={tool === mode}
-                  className={tool === mode ? "active" : ""}
-                  onClick={() => {
-                    canvas.current?.discardActiveObject();
-                    setTool(mode);
-                    if (mode === "text") setSettingsOpen(true);
-                  }}
-                >
-                  {label}
-                </button>
-              ))}
-              <button
-                aria-expanded={settingsOpen}
-                aria-controls="board-style-settings"
-                onClick={() => setSettingsOpen(!settingsOpen)}
-              >
-                Pen & text settings
-              </button>
-              <button onClick={toggleFull}>
-                {full ? "Exit full screen" : "Full screen"}
-              </button>
-            </div>
-            <div className="drawing-toolbar board-advanced">
-              {[
-                "pencil",
-                "highlighter",
-                "rectangle",
-                "circle",
-                "line",
-                "arrow",
-                "polygon",
-              ].map((t) => (
-                <button
-                  key={t}
-                  className={tool === t ? "active" : ""}
-                  onClick={() => {
-                    canvas.current?.discardActiveObject();
-                    setTool(t);
-                  }}
-                >
-                  {t}
-                </button>
-              ))}
-              {tool === "polygon" && (
-                <button onClick={() => finishPolygonRef.current()}>
-                  Finish polygon
-                </button>
-              )}
-            </div>
-            <div
-              id="board-style-settings"
-              className="actions board-style-settings"
-              hidden={!settingsOpen}
-            >
-              {selection?.text !== undefined && (
-                <label className="board-text-editor">
-                  Text content
-                  <textarea
-                    ref={textInput}
-                    aria-label="Text content"
-                    value={selection.text}
-                    onChange={(e) => editSelection({ text: e.target.value })}
-                  />
-                </label>
-              )}
-              <label>
-                Color
-                <input
-                  type="color"
-                  value={color}
-                  onChange={(e) => setColor(e.target.value)}
+              <div className="board-tool-family history-tools">
+                <BoardButton
+                  label="Undo"
+                  icon={Undo2}
+                  disabled={historyIndex === 0}
+                  onClick={() => void undo(-1)}
                 />
-              </label>
-              <label>
-                Opacity
-                <input
-                  type="range"
-                  min=".05"
-                  max="1"
-                  step=".05"
-                  value={opacity}
-                  onChange={(e) => setOpacity(+e.target.value)}
+                <BoardButton
+                  label="Redo"
+                  icon={Redo2}
+                  disabled={historyIndex >= historyLength - 1}
+                  onClick={() => void undo(1)}
                 />
-              </label>
-              <label>
-                Thickness
-                <input
-                  type="number"
-                  min="1"
-                  max="60"
-                  value={stroke}
-                  onChange={(e) =>
-                    setStroke(Math.max(1, Math.min(60, +e.target.value)))
-                  }
-                />
-              </label>
-              <label>
-                Font
-                <select value={font} onChange={(e) => setFont(e.target.value)}>
-                  {[
-                    "Arial",
-                    "Georgia",
-                    "Courier New",
-                    "Verdana",
-                    "Times New Roman",
-                  ].map((x) => (
-                    <option key={x}>{x}</option>
+              </div>
+              <div className="board-tool-family ink-tools">
+                {[
+                  ["select", "Select", MousePointer2],
+                  ["pen", "Pen", PenLine],
+                  ["grab", "Grab", Hand],
+                  ["eraser", "Eraser", Eraser],
+                  ["text", "Text", Type],
+                ]
+                  .filter(([mode]) => !full || mode !== "select")
+                  .map(([mode, label, Icon]: any) => (
+                    <BoardButton
+                      key={mode}
+                      label={label}
+                      icon={Icon}
+                      aria-pressed={tool === mode}
+                      className={tool === mode ? "active" : ""}
+                      onClick={() => {
+                        canvas.current?.discardActiveObject();
+                        setTool(mode);
+                        setPanel(null);
+                        if (mode === "text") setSettingsOpen(false);
+                      }}
+                    />
                   ))}
-                </select>
-              </label>
-              <label>
-                Text size
-                <input
-                  type="number"
-                  min="8"
-                  max="160"
-                  value={fontSize}
-                  onChange={(e) =>
-                    setFontSize(Math.max(8, Math.min(160, +e.target.value)))
-                  }
-                />
-              </label>
-            </div>
-            <div className="actions board-advanced">
-              {["rectangle", "circle", "line", "arrow", "polygon", "text"].map(
-                (t) => (
-                  <button key={t} onClick={() => addObject(t)}>
-                    Add {t}
-                  </button>
-                ),
-              )}
-              <label className="file-button">
-                Insert images
-                <input
-                  type="file"
-                  accept="image/png,image/jpeg,image/webp"
-                  multiple
-                  onChange={(e) => {
-                    void addImages(Array.from(e.target.files || []));
-                    e.target.value = "";
+                <BoardButton
+                  label="Pen & text settings"
+                  icon={SlidersHorizontal}
+                  aria-expanded={settingsOpen}
+                  aria-controls="board-style-settings"
+                  onClick={() => {
+                    setPanel(null);
+                    setSettingsOpen(!settingsOpen);
                   }}
                 />
-              </label>
-            </div>
-            <div className="actions board-advanced">
-              <button
-                onClick={() => {
-                  const c = canvas.current;
-                  if (!c) return;
-                  c.discardActiveObject();
-                  c.setActiveObject(
-                    new f.ActiveSelection(c.getObjects(), { canvas: c }),
-                  );
-                  setTool("select");
-                  c.requestRenderAll();
-                  selected();
-                }}
-              >
-                Select all
-              </button>
-              <button onClick={() => group()}>Group</button>
-              <button onClick={() => group(true)}>Ungroup</button>
-              <button
-                disabled={!selection}
-                onClick={() => {
-                  const c = canvas.current;
-                  if (!c) return;
-                  c.getActiveObjects().forEach((o) => c.remove(o));
-                  c.discardActiveObject();
-                  snapshot();
-                  selected();
-                }}
-              >
-                Delete selection
-              </button>
-              <button
-                onClick={() => {
-                  const c = canvas.current;
-                  if (c) {
-                    c.zoomToPoint(
-                      new f.Point(c.width / 2, c.height / 2),
-                      Math.min(10, c.getZoom() * 1.25),
-                    );
-                    snapshot(false);
-                  }
-                }}
-              >
-                Zoom +
-              </button>
-              <button
-                onClick={() => {
-                  const c = canvas.current;
-                  if (c) {
-                    c.zoomToPoint(
-                      new f.Point(c.width / 2, c.height / 2),
-                      Math.max(0.1, c.getZoom() / 1.25),
-                    );
-                    snapshot(false);
-                  }
-                }}
-              >
-                Zoom −
-              </button>
-              <button
-                onClick={() => {
-                  canvas.current?.setViewportTransform([1, 0, 0, 1, 0, 0]);
-                  snapshot(false);
-                }}
-              >
-                Reset view
-              </button>
-              <label className="check">
-                <input
-                  type="checkbox"
-                  checked={snap}
-                  onChange={(e) => setSnap(e.target.checked)}
+              </div>
+              <div className="board-tool-family view-tools">
+                <BoardButton
+                  label={full ? "Exit full screen" : "Full screen"}
+                  icon={full ? Minimize2 : Maximize2}
+                  onClick={toggleFull}
                 />
-                Snap to grid
-              </label>
+              </div>
             </div>
-            <div className="board-viewbar">
-              <label>
-                Background
-                <select
-                  aria-label="Whiteboard background"
-                  value={grid ? "grid" : "white"}
-                  onChange={(e) => {
-                    const value = e.target.value === "grid";
-                    gridRef.current = value;
-                    setGrid(value);
-                    if (canvas.current)
-                      canvas.current.backgroundColor = "#ffffff";
-                    snapshot(false);
-                  }}
-                >
-                  <option value="white">Pure white</option>
-                  <option value="grid">White with grids</option>
-                </select>
-              </label>
-              <span>
-                {Math.round(zoom * 100)}% · One finger draws. Two fingers grab &
-                zoom.
-              </span>
-            </div>
+            {(settingsOpen || panel) && (
+              <div
+                className="board-flyout"
+                role="region"
+                aria-label={
+                  settingsOpen ? "Pen and text settings" : panel + " tools"
+                }
+              >
+                <div className="board-flyout-heading">
+                  <b>
+                    {settingsOpen
+                      ? "Make your mark"
+                      : panel === "shapes"
+                        ? "Shapes & lines"
+                        : panel === "insert"
+                          ? "Bring an idea in"
+                          : panel === "arrange"
+                            ? "Arrange your canvas"
+                            : panel === "surface"
+                              ? "Paper & view"
+                              : "Take it with you"}
+                  </b>
+                  <BoardButton
+                    label="Close tool settings"
+                    icon={X}
+                    onClick={() => {
+                      setSettingsOpen(false);
+                      setPanel(null);
+                    }}
+                  />
+                </div>
+                {settingsOpen && (
+                  <div
+                    id="board-style-settings"
+                    className="board-style-settings"
+                  >
+                    {selection?.text !== undefined && (
+                      <label className="board-text-editor">
+                        Text content
+                        <textarea
+                          ref={textInput}
+                          aria-label="Text content"
+                          value={selection.text}
+                          onChange={(e) =>
+                            editSelection({ text: e.target.value })
+                          }
+                        />
+                      </label>
+                    )}
+                    <div className="board-setting-grid">
+                      <label>
+                        Color
+                        <input
+                          type="color"
+                          value={color}
+                          onChange={(e) => {
+                            setColor(e.target.value);
+                            styleSelectedText({ fill: e.target.value });
+                          }}
+                        />
+                      </label>
+                      <label>
+                        Thickness
+                        <input
+                          type="number"
+                          min="1"
+                          max="60"
+                          value={stroke}
+                          onChange={(e) =>
+                            setStroke(
+                              Math.max(1, Math.min(60, +e.target.value)),
+                            )
+                          }
+                        />
+                      </label>
+                      <label>
+                        Opacity
+                        <input
+                          type="range"
+                          min=".05"
+                          max="1"
+                          step=".05"
+                          value={opacity}
+                          onChange={(e) => {
+                            setOpacity(+e.target.value);
+                            styleSelectedText({ opacity: +e.target.value });
+                          }}
+                        />
+                      </label>
+                    </div>
+                    <div className="board-pen-variants">
+                      {["pen", "pencil", "highlighter"].map((t) => (
+                        <button
+                          key={t}
+                          aria-pressed={tool === t}
+                          onClick={() => setTool(t)}
+                        >
+                          {t[0].toUpperCase() + t.slice(1)}
+                        </button>
+                      ))}
+                    </div>
+                    <details
+                      open={selection?.text !== undefined || tool === "text"}
+                    >
+                      <summary>Lettering</summary>
+                      <div className="board-setting-grid">
+                        <label>
+                          Font
+                          <select
+                            value={font}
+                            onChange={(e) => {
+                              setFont(e.target.value);
+                              styleSelectedText({ fontFamily: e.target.value });
+                            }}
+                          >
+                            {[
+                              "Arial",
+                              "Georgia",
+                              "Courier New",
+                              "Verdana",
+                              "Times New Roman",
+                            ].map((x) => (
+                              <option key={x}>{x}</option>
+                            ))}
+                          </select>
+                        </label>
+                        <label>
+                          Text size
+                          <input
+                            type="number"
+                            min="8"
+                            max="160"
+                            value={fontSize}
+                            onChange={(e) => {
+                              const size = Math.max(
+                                8,
+                                Math.min(160, +e.target.value),
+                              );
+                              setFontSize(size);
+                              styleSelectedText({ fontSize: size });
+                            }}
+                          />
+                        </label>
+                      </div>
+                    </details>
+                  </div>
+                )}
+                {panel === "shapes" && (
+                  <>
+                    <div className="board-shape-grid">
+                      {[
+                        ["rectangle", Square],
+                        ["circle", Circle],
+                        ["line", Minus],
+                        ["arrow", ArrowUpRight],
+                        ["polygon", Triangle],
+                      ].map(([kind, Icon]: any) => (
+                        <button
+                          key={kind}
+                          aria-label={"Add " + kind}
+                          onClick={() => {
+                            addObject(kind);
+                            setPanel(null);
+                          }}
+                        >
+                          <Icon size={24} />
+                          <span>{kind}</span>
+                        </button>
+                      ))}
+                    </div>
+                    <details>
+                      <summary>Draw a shape yourself</summary>
+                      <label>
+                        Shape drawing mode
+                        <select
+                          aria-label="Shape drawing mode"
+                          value={
+                            [
+                              "rectangle",
+                              "circle",
+                              "line",
+                              "arrow",
+                              "polygon",
+                            ].includes(tool)
+                              ? tool
+                              : ""
+                          }
+                          onChange={(e) => setTool(e.target.value)}
+                        >
+                          <option value="">Choose a shape</option>
+                          {[
+                            "rectangle",
+                            "circle",
+                            "line",
+                            "arrow",
+                            "polygon",
+                          ].map((t) => (
+                            <option key={t}>{t}</option>
+                          ))}
+                        </select>
+                      </label>
+                      {tool === "polygon" && (
+                        <button onClick={() => finishPolygonRef.current()}>
+                          Finish polygon
+                        </button>
+                      )}
+                    </details>
+                  </>
+                )}
+                {panel === "insert" && (
+                  <div className="board-menu-actions">
+                    <button
+                      onClick={() => {
+                        addObject("text");
+                        setPanel(null);
+                      }}
+                    >
+                      <Type size={18} />
+                      Add text
+                    </button>
+                    <label className="file-button">
+                      <ImageIcon size={18} />
+                      Insert images
+                      <input
+                        type="file"
+                        accept="image/png,image/jpeg,image/webp"
+                        multiple
+                        onChange={(e) => {
+                          void addImages(Array.from(e.target.files || []));
+                          e.target.value = "";
+                          setPanel(null);
+                        }}
+                      />
+                    </label>
+                  </div>
+                )}
+                {panel === "arrange" && (
+                  <>
+                    <div className="board-menu-actions">
+                      <button
+                        onClick={() => {
+                          const c = canvas.current;
+                          if (!c) return;
+                          c.discardActiveObject();
+                          c.setActiveObject(
+                            new f.ActiveSelection(c.getObjects(), {
+                              canvas: c,
+                            }),
+                          );
+                          setTool("select");
+                          c.requestRenderAll();
+                          selected();
+                        }}
+                      >
+                        Select all
+                      </button>
+                      <button onClick={() => group()}>
+                        <Group size={16} />
+                        Group
+                      </button>
+                      <button onClick={() => group(true)}>
+                        <Ungroup size={16} />
+                        Ungroup
+                      </button>
+                      <button
+                        disabled={!selection}
+                        onClick={() => {
+                          const c = canvas.current;
+                          if (!c) return;
+                          c.getActiveObjects().forEach((o) => c.remove(o));
+                          c.discardActiveObject();
+                          snapshot();
+                          selected();
+                        }}
+                      >
+                        <Trash2 size={16} />
+                        Delete selection
+                      </button>
+                    </div>
+                    {selection && (
+                      <div className="selection-properties">
+                        <h3>Selected {selection.type}</h3>
+                        <div className="board-setting-grid">
+                          {["left", "top", "width", "height", "angle"].map(
+                            (key) => (
+                              <label key={key}>
+                                {key === "left"
+                                  ? "X"
+                                  : key === "top"
+                                    ? "Y"
+                                    : key}
+                                <input
+                                  type="number"
+                                  aria-label={"Selected " + key}
+                                  value={selection[key]}
+                                  onChange={(e) =>
+                                    editSelection({ [key]: +e.target.value })
+                                  }
+                                />
+                              </label>
+                            ),
+                          )}
+                        </div>
+                        <button
+                          onClick={() =>
+                            editSelection({
+                              opacity,
+                              strokeWidth: stroke,
+                              ...(canvas.current?.getActiveObject() instanceof
+                              f.Textbox
+                                ? { fill: color, fontFamily: font, fontSize }
+                                : { stroke: color }),
+                            })
+                          }
+                        >
+                          Apply style to selection
+                        </button>
+                      </div>
+                    )}
+                  </>
+                )}
+                {panel === "surface" && (
+                  <>
+                    <label>
+                      Background
+                      <select
+                        aria-label="Whiteboard background"
+                        value={grid ? "grid" : "white"}
+                        onChange={(e) => {
+                          const value = e.target.value === "grid";
+                          gridRef.current = value;
+                          setGrid(value);
+                          if (canvas.current)
+                            canvas.current.backgroundColor = "#ffffff";
+                          snapshot(false);
+                        }}
+                      >
+                        <option value="white">Pure white</option>
+                        <option value="grid">White with grids</option>
+                      </select>
+                    </label>
+                    <label className="check">
+                      <input
+                        type="checkbox"
+                        checked={snap}
+                        onChange={(e) => setSnap(e.target.checked)}
+                      />
+                      Snap to grid
+                    </label>
+                    <div className="board-menu-actions">
+                      <BoardButton
+                        label="Zoom +"
+                        icon={ZoomIn}
+                        onClick={() => {
+                          const c = canvas.current;
+                          if (c) {
+                            c.zoomToPoint(
+                              new f.Point(c.width / 2, c.height / 2),
+                              Math.min(10, c.getZoom() * 1.25),
+                            );
+                            snapshot(false);
+                          }
+                        }}
+                      />
+                      <BoardButton
+                        label="Zoom −"
+                        icon={ZoomOut}
+                        onClick={() => {
+                          const c = canvas.current;
+                          if (c) {
+                            c.zoomToPoint(
+                              new f.Point(c.width / 2, c.height / 2),
+                              Math.max(0.1, c.getZoom() / 1.25),
+                            );
+                            snapshot(false);
+                          }
+                        }}
+                      />
+                      <button
+                        onClick={() => {
+                          canvas.current?.setViewportTransform([
+                            1, 0, 0, 1, 0, 0,
+                          ]);
+                          snapshot(false);
+                        }}
+                      >
+                        <RotateCcw size={16} />
+                        Reset view
+                      </button>
+                    </div>
+                  </>
+                )}
+                {panel === "export" && (
+                  <div className="board-menu-actions">
+                    {["png", "svg", "pdf"].map((format) => (
+                      <button
+                        key={format}
+                        onClick={() =>
+                          void exportBoard(format as "png" | "svg" | "pdf")
+                        }
+                      >
+                        <Download size={16} />
+                        Export {format.toUpperCase()}
+                      </button>
+                    ))}
+                    <button
+                      onClick={() => {
+                        flush();
+                        if (active.current)
+                          download(
+                            name + ".whiteboard.json",
+                            JSON.stringify(
+                              {
+                                format: "personal-os-whiteboard",
+                                version: 1,
+                                name,
+                                content: active.current.content,
+                              },
+                              null,
+                              2,
+                            ),
+                            "application/json",
+                          );
+                      }}
+                    >
+                      Editable project
+                    </button>
+                  </div>
+                )}
+              </div>
+            )}
             <div
               ref={host}
               className={"board-canvas-host " + (grid ? "board-grid" : "")}
@@ -1291,83 +1582,21 @@ export default function Whiteboard() {
                 void addImages(Array.from(e.dataTransfer.files));
               }}
             />
-            <p className="subtle board-help">
-              {count} objects · {Math.round(zoom * 100)}% zoom · Space/Alt-drag
-              or Grab to move the infinite canvas. Wheel to zoom. Shift-click to
-              multi-select. Drag handles to resize/rotate. Polygon: click
-              points, then Enter/double-click. Eraser removes whole
-              objects/strokes. Ctrl/⌘+Z undo; Shift+Ctrl/⌘+Z redo.
-            </p>
-            {selection && (
-              <div className="selection-properties board-advanced">
-                <h3>Selected {selection.type}</h3>
-                <div className="form-row">
-                  {["left", "top", "width", "height", "angle"].map((key) => (
-                    <label key={key}>
-                      {key === "left" ? "X" : key === "top" ? "Y" : key}
-                      <input
-                        type="number"
-                        aria-label={"Selected " + key}
-                        value={selection[key]}
-                        onChange={(e) =>
-                          editSelection({ [key]: +e.target.value })
-                        }
-                      />
-                    </label>
-                  ))}
-                </div>
-                <div className="actions">
-                  <button
-                    onClick={() => {
-                      const o = canvas.current?.getActiveObject();
-                      if (o)
-                        editSelection({
-                          opacity,
-                          strokeWidth: stroke,
-                          ...(o instanceof f.Textbox || o instanceof f.IText
-                            ? { fill: color, fontFamily: font, fontSize }
-                            : { stroke: color }),
-                        });
-                    }}
-                  >
-                    Apply style to selection
-                  </button>
-                </div>
-              </div>
-            )}
-            <div className="actions board-advanced">
-              <button onClick={() => void exportBoard("png")}>
-                Export PNG
-              </button>
-              <button onClick={() => void exportBoard("svg")}>
-                Export SVG
-              </button>
-              <button onClick={() => void exportBoard("pdf")}>
-                Export PDF
-              </button>
-              <button
-                onClick={() => {
-                  flush();
-                  if (active.current)
-                    download(
-                      name + ".whiteboard.json",
-                      JSON.stringify(
-                        {
-                          format: "personal-os-whiteboard",
-                          version: 1,
-                          name,
-                          content: active.current.content,
-                        },
-                        null,
-                        2,
-                      ),
-                      "application/json",
-                    );
-                }}
-              >
-                Editable project
-              </button>
+            <div className="board-zoom-badge" title="Zoom level">
+              {Math.round(zoom * 100)}%
             </div>
+            <details className="board-help">
+              <summary>
+                {count} objects · {Math.round(zoom * 100)}% zoom · Controls
+              </summary>
+              <p>
+                One finger draws with Pen. Two fingers grab and zoom.
+                Space/Alt-drag or Grab moves the canvas. Shift-click to select
+                several objects. Polygon: click points, then Enter/double-click.
+                Eraser removes whole strokes/objects. Ctrl/⌘+Z undo;
+                Shift+Ctrl/⌘+Z redo.
+              </p>
+            </details>
           </fieldset>
         </>
       )}

@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from "react";
+import { PlayCircle, ChevronRight, X } from "lucide-react";
+import { useEffect, useRef, useState, useMemo } from "react";
 import { nativeApp } from "./platform";
 import { PersonalOS } from "./native";
 import { download } from "./utils";
@@ -94,8 +95,10 @@ function VoicePlayer({ clip }: { clip: VoiceClip }) {
   function seek(value: number) {
     const element = audio.current;
     if (!element) return;
-    element.currentTime = Math.min(clip.duration, Math.max(0, value));
-    setTime(element.currentTime);
+    element.pause(); // Scrubbing is silent; playback resumes only when Play is pressed.
+    const target = Math.min(clip.duration, Math.max(0, value));
+    element.currentTime = target;
+    setTime(target);
   }
   function seekPoint(e: React.PointerEvent<HTMLCanvasElement>) {
     const r = e.currentTarget.getBoundingClientRect();
@@ -138,12 +141,13 @@ function VoicePlayer({ clip }: { clip: VoiceClip }) {
   }
   return (
     <div className="voice-player">
-      <h3>{clip.name}</h3>
       <audio
         ref={audio}
         src={url || undefined}
         preload="metadata"
-        onTimeUpdate={() => setTime(audio.current?.currentTime || 0)}
+        onTimeUpdate={() => {
+          if (!audio.current?.seeking) setTime(audio.current?.currentTime || 0);
+        }}
         onPause={() => {
           setPlaying(false);
           cancelAnimationFrame(raf.current);
@@ -203,6 +207,8 @@ function VoicePlayer({ clip }: { clip: VoiceClip }) {
           max={clip.duration || 1}
           step=".01"
           value={Math.min(time, clip.duration)}
+          onPointerDown={() => audio.current?.pause()}
+          onKeyDown={() => audio.current?.pause()}
           onChange={(e) => seek(+e.target.value)}
         />
       </label>
@@ -237,12 +243,14 @@ export default function VoiceRecord() {
     [error, setError] = useState(""),
     [notice, setNotice] = useState(""),
     [awake, setAwake] = useState("Not recording"),
-    [saving, setSaving] = useState(false);
+    [saving, setSaving] = useState(false),
+    [reviewing, setReviewing] = useState(false);
   const recorder = useRef<MediaRecorder | null>(null),
     stream = useRef<MediaStream | null>(null),
     context = useRef<AudioContext | null>(null),
     meter = useRef<HTMLCanvasElement>(null),
     dialog = useRef<HTMLDialogElement>(null),
+    playerDialog = useRef<HTMLDialogElement>(null),
     wake = useRef<WakeLockSentinel | null>(null),
     raf = useRef(0),
     alive = useRef(true),
@@ -256,9 +264,7 @@ export default function VoiceRecord() {
     const values = await listClips();
     if (alive.current) {
       setClips(values);
-      setSelected((id) =>
-        values.some((c) => c.id === id) ? id : values[0]?.id || "",
-      );
+      setSelected((id) => (values.some((c) => c.id === id) ? id : ""));
     }
   };
   useEffect(() => {
@@ -404,6 +410,7 @@ export default function VoiceRecord() {
     setError("");
     setNotice("");
     setPhase("requesting");
+    setElapsed(0);
     phaseRef.current = "requesting";
     try {
       if (!window.isSecureContext)
@@ -485,6 +492,7 @@ export default function VoiceRecord() {
           peaks: waveformPeaks(new Float32Array(peaks.current)),
         });
         setName("");
+        setReviewing(false);
         setPhase("review");
         phaseRef.current = "review";
       };
@@ -552,12 +560,12 @@ export default function VoiceRecord() {
     if (!pending || saving) return;
     setSaving(true);
     try {
-      const clip = await keepClip(pending, skip ? "" : name);
+      await keepClip(pending, skip ? "" : name);
       void navigator.storage?.persist?.().catch(() => {});
       setPending(null);
       setPhase("idle");
       phaseRef.current = "idle";
-      setSelected(clip.id);
+      setSelected("");
       await refresh();
       setNotice("Recording saved on this device.");
       setError("");
@@ -572,6 +580,17 @@ export default function VoiceRecord() {
     }
   }
   const selectedClip = clips.find((c) => c.id === selected);
+  const pendingClip = useMemo(
+    () =>
+      pending
+        ? { ...pending, id: "unsaved", sequence: 0, name: "Unsaved recording" }
+        : null,
+    [pending],
+  );
+  useEffect(() => {
+    if (selectedClip && playerDialog.current && !playerDialog.current.open)
+      playerDialog.current.showModal();
+  }, [selectedClip]);
   return (
     <div className="tool-stack voice-record">
       <section className="panel voice-studio">
@@ -642,79 +661,111 @@ export default function VoiceRecord() {
         {!clips.length ? (
           <p>No saved recordings yet.</p>
         ) : (
-          <>
-            <label>
-              Choose a recording
-              <select
-                aria-label="Saved recordings"
-                value={selected}
-                onChange={(e) => setSelected(e.target.value)}
-              >
-                {clips.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-            </label>
-            {selectedClip && (
-              <>
-                <VoicePlayer
-                  key={selectedClip.id + selectedClip.name}
-                  clip={selectedClip}
-                />
-                <form
-                  className="action-row"
-                  onSubmit={(e) => {
-                    e.preventDefault();
-                    const value = String(
-                      new FormData(e.currentTarget).get("name") || "",
-                    );
-                    void renameClip(selectedClip.id, value)
-                      .then(refresh)
-                      .catch((e) => setError(e.message));
-                  }}
+          <div
+            className="voice-library"
+            role="list"
+            aria-label="Saved recordings"
+          >
+            {clips.map((clip) => (
+              <div role="listitem" key={clip.id}>
+                <button
+                  className="voice-list-item"
+                  aria-label={"Open recording " + clip.name}
+                  onClick={() => setSelected(clip.id)}
                 >
-                  <label>
-                    Recording name
-                    <input
-                      key={selectedClip.id + selectedClip.name}
-                      name="name"
-                      defaultValue={selectedClip.name}
-                      maxLength={120}
-                    />
-                  </label>
-                  <button>Rename recording</button>
-                </form>
-                <div className="action-row">
-                  <button
-                    onClick={() =>
-                      download(
-                        selectedClip.name +
-                          "." +
-                          audioFileExtension(selectedClip.mime),
-                        selectedClip.blob,
-                      )
-                    }
-                  >
-                    Download recording
-                  </button>
-                  <button
-                    onClick={() => {
-                      if (confirm("Delete this recording from this device?"))
-                        void deleteClip(selectedClip.id)
-                          .then(refresh)
-                          .catch((e) => setError(e.message));
-                    }}
-                  >
-                    Delete recording
-                  </button>
-                </div>
-              </>
-            )}
-          </>
+                  <span className="voice-list-icon">
+                    <PlayCircle size={25} />
+                  </span>
+                  <span>
+                    <strong>{clip.name}</strong>
+                    <small>
+                      {Math.round(clip.duration)} seconds ·{" "}
+                      {(clip.blob.size / 1048576).toFixed(2)} MB
+                    </small>
+                    <time dateTime={new Date(clip.createdAt).toISOString()}>
+                      {new Date(clip.createdAt).toLocaleString()}
+                    </time>
+                  </span>
+                  <ChevronRight size={18} />
+                </button>
+              </div>
+            ))}
+          </div>
         )}
       </section>
+      {selectedClip && (
+        <dialog
+          ref={playerDialog}
+          className="voice-player-dialog"
+          aria-labelledby="voice-player-title"
+          onClose={() => setSelected("")}
+          onCancel={() => setSelected("")}
+        >
+          <header className="voice-dialog-heading">
+            <div>
+              <span className="eyebrow">YOUR VOICE LIBRARY</span>
+              <h2 id="voice-player-title">{selectedClip.name}</h2>
+            </div>
+            <button
+              aria-label="Close recording"
+              onClick={() => setSelected("")}
+            >
+              <X size={22} />
+            </button>
+          </header>
+          <VoicePlayer
+            key={selectedClip.id + selectedClip.name}
+            clip={selectedClip}
+          />
+          <form
+            className="action-row"
+            onSubmit={(e) => {
+              e.preventDefault();
+              const value = String(
+                new FormData(e.currentTarget).get("name") || "",
+              );
+              void renameClip(selectedClip.id, value)
+                .then(refresh)
+                .catch((e) => setError(e.message));
+            }}
+          >
+            <label>
+              Recording name
+              <input
+                key={selectedClip.id + selectedClip.name}
+                name="name"
+                defaultValue={selectedClip.name}
+                maxLength={120}
+              />
+            </label>
+            <button>Rename recording</button>
+          </form>
+          <div className="action-row">
+            <button
+              onClick={() =>
+                download(
+                  selectedClip.name +
+                    "." +
+                    audioFileExtension(selectedClip.mime),
+                  selectedClip.blob,
+                )
+              }
+            >
+              Download recording
+            </button>
+            <button
+              onClick={() => {
+                if (confirm("Delete this recording from this device?"))
+                  void deleteClip(selectedClip.id)
+                    .then(refresh)
+                    .catch((e) => setError(e.message));
+              }}
+            >
+              Delete recording
+            </button>
+          </div>
+        </dialog>
+      )}
       {phase === "review" && pending && (
         <dialog
           ref={dialog}
@@ -730,6 +781,19 @@ export default function VoiceRecord() {
             {(pending.blob.size / 1024).toFixed(1)} KB. It has not been saved
             yet.
           </p>
+          <button
+            className="voice-review-button"
+            aria-expanded={reviewing}
+            onClick={() => setReviewing(!reviewing)}
+          >
+            <PlayCircle size={20} />
+            {reviewing ? "Hide recording review" : "Review recording"}
+          </button>
+          {reviewing && pendingClip && (
+            <section aria-label="Unsaved recording review">
+              <VoicePlayer clip={pendingClip} />
+            </section>
+          )}
           <label>
             Optional recording name
             <input

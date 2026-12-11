@@ -1,4 +1,5 @@
-import { ExternalLink } from "lucide-react";
+import WebWidgetSettings, { BubbleGarden } from "./web-widget-settings";
+import { widgetSettings, websiteIcon, webIcons } from "./web-widget";
 import { useState } from "react";
 import * as store from "./store";
 import { nativeApp } from "./platform";
@@ -10,7 +11,6 @@ export async function openWebsite(url: string) {
   else window.open(valid, "_blank", "noopener,noreferrer");
 }
 export function WebLinks({ home = false }: { home?: boolean }) {
-  const [error, setError] = useState("");
   const links = store
     .list("web-shortcut")
     .filter((x) => !home || x.data.home)
@@ -24,25 +24,20 @@ export function WebLinks({ home = false }: { home?: boolean }) {
           : "Opens in a new browser tab."}{" "}
         Organize links in Web Shortcut.
       </p>
-      <div className="web-grid">
-        {links.map((r) => (
-          <button
-            key={r.id}
-            className="web-link"
-            onClick={() =>
-              void openWebsite(r.data.url).catch((e) => setError(e.message))
-            }
-          >
-            <ExternalLink size={18} aria-hidden="true" />
-            <strong>{r.data.name}</strong>
-            <small>
-              {r.data.group || "Web"} · {new URL(r.data.url).hostname}
-            </small>
-          </button>
-        ))}
-      </div>
+      <BubbleGarden
+        links={links.map((r) => ({
+          id: r.id,
+          name: r.data.name,
+          url: r.data.url,
+          icon: websiteIcon(r.data.url, r.data.icon),
+        }))}
+        title={widgetSettings().title}
+        theme={widgetSettings().theme}
+        labels={widgetSettings().labels}
+        columns={home ? 4 : 6}
+        rows={Math.max(1, Math.ceil(links.length / (home ? 4 : 6)))}
+      />
       {!links.length && <p>No websites saved here yet.</p>}
-      {error && <p role="alert">{error}</p>}
     </section>
   );
 }
@@ -52,6 +47,8 @@ export default function WebShortcuts() {
     [url, setUrl] = useState(""),
     [group, setGroup] = useState(""),
     [home, setHome] = useState(true),
+    [widget, setWidget] = useState(true),
+    [icon, setIcon] = useState("auto"),
     [filter, setFilter] = useState(""),
     [error, setError] = useState("");
   const links = store
@@ -63,6 +60,8 @@ export default function WebShortcuts() {
     setUrl("");
     setGroup("");
     setHome(true);
+    setWidget(true);
+    setIcon("auto");
   };
   async function move(index: number, delta: number) {
     const a = links[index],
@@ -76,6 +75,7 @@ export default function WebShortcuts() {
   return (
     <div className="tool-stack">
       <WebLinks />
+      <WebWidgetSettings />
       <section className="panel">
         <h2>{id ? "Edit website" : "Add website"}</h2>
         <form
@@ -84,11 +84,14 @@ export default function WebShortcuts() {
             try {
               const normalized = normalizeWebsite(url);
               const data = {
+                ...(id ? store.get(id) : {}),
                 type: "web-shortcut",
                 name: name.trim() || new URL(normalized).hostname,
                 url: normalized,
                 group: group.trim(),
                 home,
+                widget,
+                icon,
                 order: id ? (store.get(id)?.order ?? 0) : links.length,
               };
               if (id) await store.put(id, data);
@@ -126,6 +129,24 @@ export default function WebShortcuts() {
               onChange={(e) => setHome(e.target.checked)}
             />
             Show on home screen
+          </label>
+          <label>
+            Bubble icon
+            <select value={icon} onChange={(e) => setIcon(e.target.value)}>
+              {webIcons.map((key) => (
+                <option key={key} value={key}>
+                  {key === "auto" ? "Choose from website address" : key}
+                </option>
+              ))}
+            </select>
+          </label>
+          <label className="check">
+            <input
+              type="checkbox"
+              checked={widget}
+              onChange={(e) => setWidget(e.target.checked)}
+            />
+            Include in phone widget
           </label>
           <div className="action-row">
             <button className="primary">
@@ -173,6 +194,8 @@ export default function WebShortcuts() {
                       setUrl(r.data.url);
                       setGroup(r.data.group);
                       setHome(r.data.home);
+                      setWidget(r.data.widget !== false);
+                      setIcon(r.data.icon || "auto");
                     }}
                   >
                     Edit

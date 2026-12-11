@@ -276,3 +276,9 @@ Adds notification match/skip/failure history, per-notification reply detection, 
 ## Tools 1.6.0 — whiteboard, wheel and Voice Record
 
 Adds a full-screen whiteboard toolbar, saved white/grid backgrounds, one-finger ink, two-finger grab/pinch zoom, expandable pen/text settings and normal phone text entry. Fixes background/grid movement and redraws Lucky Wheel as responsive weighted SVG wedges. New **Voice Record** saves clips locally after an explicit keep/discard choice, with default numbering, waveforms, playback/seeking, rename/delete and downloads. Android microphone permission and screen-awake requests occur in the tool; no global lock is added. [Release details, browser support, audio backup behavior, screenshots and hardware-test limits](docs/WHITEBOARD-VOICE-RELEASE.md).
+
+## Tools 1.7.0 — Sketchbook and Web Garden
+
+Whiteboard controls now form compact icon groups and expandable panels; full screen fills the canvas without management text or background selectors. Voice Record adds review before saving, a visible clip library, large playback dialogs and paused seeking. The Web tab has a customizable bubble garden, backed by a real resizable Android home-screen widget with Chrome/browser opening. Existing local data, themes, package ID and signing identity are preserved.
+
+[Changes, screenshots, widget setup and verification limits](docs/SKETCHBOOK-WEB-GARDEN.md). The release is versionCode 10. Install over the existing Tools/Next app; do not uninstall it. Physical-device launcher, microphone, status-bar and touch checks remain necessary.

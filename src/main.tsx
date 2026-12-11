@@ -1,3 +1,4 @@
+import { startWebWidget } from "./web-widget";
 import {
   initializeNavigation,
   navigateTo,
@@ -40,6 +41,7 @@ import { download } from "./utils";
 import "./style.css";
 import "./themes/sunday-picnic.css";
 import "./brand.css";
+import "./workspace-refresh.css";
 import { appearancePreferences, themeNames, themeRevision } from "./themes";
 const RaceGuest = lazy(() => import("./typing-race"));
 const Tool = lazy(() => import("./tools"));
@@ -153,7 +155,14 @@ function App() {
     };
   }, []);
   useEffect(() => {
-    if (ready) return startAutomation();
+    if (ready) {
+      const stopAutomation = startAutomation(),
+        stopWidget = startWebWidget();
+      return () => {
+        stopAutomation();
+        stopWidget();
+      };
+    }
   }, [ready]);
   useEffect(() => {
     if (page !== "notes") store.lockNotes();

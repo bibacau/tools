@@ -1,8 +1,14 @@
+async function boardAction(page: any, group: string, name: string) {
+  const target = page.getByRole("button", { name, exact: true });
+  if (!(await target.isVisible()))
+    await page.getByRole("button", { name: group, exact: true }).click();
+  await target.click();
+}
 import { test, expect } from "@playwright/test";
 import { readFile } from "node:fs/promises";
 async function login(page: any) {
   await page.goto("/");
-  await page.request.post("/api/auth", {data:{password:"Forest88"}});
+  await page.request.post("/api/auth", { data: { password: "Forest88" } });
   await page.reload();
   await expect(
     page.getByRole("heading", { name: "Your tools, within reach." }),
@@ -20,27 +26,23 @@ test("whiteboard edits, transformations, grouping, undo, exports and offline rel
   await page
     .getByLabel("Whiteboard name", { exact: true })
     .fill("Offline ideas");
-  await page
-    .getByRole("button", { name: "Add rectangle", exact: true })
-    .click();
+  await boardAction(page, "Shapes", "Add rectangle");
   await expect(page.getByText(/1 objects ·/)).toBeVisible();
-  await page.getByRole("button", { name: "Add circle", exact: true }).click();
+  await boardAction(page, "Shapes", "Add circle");
   await expect(page.getByText(/2 objects ·/)).toBeVisible();
   await page.getByRole("button", { name: "Undo", exact: true }).click();
   await expect(page.getByText(/1 objects ·/)).toBeVisible();
   await page.getByRole("button", { name: "Redo", exact: true }).click();
   await expect(page.getByText(/2 objects ·/)).toBeVisible();
-  await page.getByRole("button", { name: "Select all", exact: true }).click();
-  await page.getByRole("button", { name: "Group", exact: true }).click();
+  await boardAction(page, "Arrange", "Select all");
+  await boardAction(page, "Arrange", "Group");
   await expect(page.getByText(/1 objects ·/)).toBeVisible();
   await page.getByLabel("Selected angle").fill("35");
-  await page.getByRole("button", { name: "Ungroup", exact: true }).click();
+  await boardAction(page, "Arrange", "Ungroup");
   await expect(page.getByText(/2 objects ·/)).toBeVisible();
   for (const format of ["SVG", "PNG", "PDF"]) {
     const event = page.waitForEvent("download");
-    await page
-      .getByRole("button", { name: "Export " + format, exact: true })
-      .click();
+    await boardAction(page, "Export", "Export " + format);
     const d = await event;
     const data = await readFile((await d.path())!);
     if (format === "SVG") expect(data.toString()).toContain("<svg");
@@ -64,9 +66,7 @@ test("whiteboard edits, transformations, grouping, undo, exports and offline rel
     if (format === "PDF") expect(data.subarray(0, 4).toString()).toBe("%PDF");
   }
   const event = page.waitForEvent("download");
-  await page
-    .getByRole("button", { name: "Editable project", exact: true })
-    .click();
+  await boardAction(page, "Export", "Editable project");
   const backup = JSON.parse(
     await readFile((await (await event).path())!, "utf8"),
   );
@@ -83,7 +83,7 @@ test("whiteboard edits, transformations, grouping, undo, exports and offline rel
   });
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
   await context.setOffline(true);
-  await page.getByRole("button", { name: "Add text", exact: true }).click();
+  await boardAction(page, "Insert", "Add text");
   await expect(page.getByText(/3 objects ·/)).toBeVisible();
   await expect(page.getByRole("status")).toContainText("Saved");
   await page.reload();

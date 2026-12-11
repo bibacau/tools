@@ -16,6 +16,11 @@ const bridge = registerPlugin<{
   logs(): Promise<{ logs: string }>;
   openWeb(options: { url: string }): Promise<void>;
   stopAlarm(): Promise<void>;
+  configureWebWidget(options: {
+    links: string;
+    settings: string;
+  }): Promise<void>;
+  pinWebWidget(): Promise<{ requested: boolean }>;
   recordingScreen(options: { active: boolean }): Promise<void>;
   notesPrivacy(options: { active: boolean }): Promise<void>;
 }>("PersonalOS");

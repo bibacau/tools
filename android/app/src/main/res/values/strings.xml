@@ -4,4 +4,5 @@
     <string name="title_activity_main">Tools</string>
     <string name="package_name">com.bibacau.personalos.next</string>
     <string name="custom_url_scheme">com.bibacau.personalos.next</string>
+<string name="web_garden_description">Your favorite websites as a resizable garden of bubbles.</string>
 </resources>

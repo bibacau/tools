@@ -1,3 +1,9 @@
+async function boardAction(page, group, name) {
+  const target = page.getByRole("button", { name, exact: true });
+  if (!(await target.isVisible()))
+    await page.getByRole("button", { name: group, exact: true }).click();
+  await target.click();
+}
 import express from "express";
 import { chromium } from "@playwright/test";
 import { strict as assert } from "node:assert";
@@ -39,6 +45,8 @@ try {
             "stopAlarm",
             "notesPrivacy",
             "recordingScreen",
+            "configureWebWidget",
+            "pinWebWidget",
           ].map((name) => ({ name, rtype: "promise" })),
         },
         { name: "CapacitorHttp", methods: [{ name: "get", rtype: "promise" }] },
@@ -79,6 +87,7 @@ try {
             }),
           };
         }
+        if (method === "pinWebWidget") return { requested: true };
         if (method === "unlockNotes")
           return {
             key: btoa(String.fromCharCode(...new Uint8Array(32).fill(37))),
@@ -97,6 +106,7 @@ try {
     };
   });
   const page = await context.newPage();
+  page.setDefaultTimeout(30_000);
   const api = [];
   page.on("request", (r) => {
     if (new URL(r.url()).pathname.startsWith("/api/")) api.push(r.url());
@@ -171,9 +181,7 @@ try {
   await page
     .getByRole("button", { name: "New whiteboard", exact: true })
     .click();
-  await page
-    .getByRole("button", { name: "Add rectangle", exact: true })
-    .click();
+  await boardAction(page, "Shapes", "Add rectangle");
   await page.getByText(/1 objects ·/).waitFor();
   await page.getByRole("status").filter({ hasText: "Saved" }).waitFor();
   await page.goto("http://127.0.0.1:8006/playground");
@@ -183,6 +191,7 @@ try {
     .frameLocator("iframe")
     .getByRole("heading", { name: "Hello, little world." })
     .waitFor();
+  await page.locator("iframe").scrollIntoViewIfNeeded();
   await page
     .frameLocator("iframe")
     .getByRole("button", { name: "Say hello" })
@@ -223,7 +232,7 @@ try {
     .getByRole("button", { name: "Skip name & save", exact: true })
     .click();
   await page
-    .getByRole("heading", { name: "Recording 1", exact: true })
+    .getByRole("button", { name: "Open recording Recording 1", exact: true })
     .waitFor();
   const calls = await page.evaluate(() => window.testNativeCalls);
   assert.ok(
@@ -238,12 +247,38 @@ try {
     calls.some((c) => c.method === "recordingScreen" && !c.options.active),
   );
   assert.equal(api.length, 0, "Native Voice Record uploaded data");
+  await page.goto("http://127.0.0.1:8006/web-shortcut");
+  await page.getByLabel("Website", { exact: true }).fill("youtube.com");
+  await page.getByLabel("Name", { exact: true }).fill("Video");
+  await page.getByRole("button", { name: "Add website", exact: true }).click();
+  await page
+    .getByRole("button", { name: "Customize phone widget", exact: true })
+    .click();
+  await page
+    .getByRole("button", {
+      name: "Add widget to phone home screen",
+      exact: true,
+    })
+    .click();
+  await page.getByRole("status").filter({ hasText: "Confirm Add" }).waitFor();
+  const widgetCalls = await page.evaluate(() => window.testNativeCalls);
+  assert.ok(
+    widgetCalls.some(
+      (c) =>
+        c.method === "configureWebWidget" &&
+        JSON.parse(c.options.links).some(
+          (l) => l.name === "Video" && l.url === "https://youtube.com/",
+        ),
+    ),
+  );
+  assert.ok(widgetCalls.some((c) => c.method === "pinWebWidget"));
+  assert.equal(api.length, 0, "Native widget uploaded shortcut data");
   await page.screenshot({
     path: "/tmp/personal-os-android/native-mobile.png",
     fullPage: true,
   });
   console.log(
-    "Standalone mobile browser: Notes-only unlock/relock (native boundary mocked), encrypted reload persistence, zero API requests, Back navigation, whiteboard editing, Playground execution, native HTTP fallback fixture/map, real fake-mic encoding/local saving with microphone/screen bridge calls, and mobile layout passed. This is not Android hardware/service verification.",
+    "Standalone mobile browser: Notes-only unlock/relock (native boundary mocked), encrypted reload persistence, zero API requests, Back navigation, whiteboard editing, Playground execution, native HTTP fallback fixture/map, real fake-mic encoding/local saving with microphone/screen bridge calls, widget configuration/pin bridge calls, and mobile layout passed. This is not Android hardware/service verification.",
   );
 } finally {
   await browser.close();

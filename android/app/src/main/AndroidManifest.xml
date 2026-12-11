@@ -35,6 +35,11 @@
 
         </activity>
 
+        <receiver android:name=".WebGardenWidget" android:label="Web Garden" android:exported="false">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/web_garden_info"/>
+        </receiver>
+        <activity android:name=".WebShortcutActivity" android:exported="false" android:excludeFromRecents="true" android:theme="@android:style/Theme.NoDisplay"/>
         <service android:name=".AutomationService" android:exported="false" android:foregroundServiceType="specialUse">
             <property android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE" android:value="User-enabled local battery and charger automation with an ongoing notification; user-requested audible alarms" />
         </service>

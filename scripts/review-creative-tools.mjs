@@ -1,3 +1,9 @@
+async function boardAction(page, group, name) {
+  const target = page.getByRole("button", { name, exact: true });
+  if (!(await target.isVisible()))
+    await page.getByRole("button", { name: group, exact: true }).click();
+  await target.click();
+}
 /** Synthetic images/audio only. Permission and microphone hardware are not tested here. */
 import { chromium, expect } from "@playwright/test";
 import { mkdir, writeFile } from "node:fs/promises";
@@ -30,13 +36,12 @@ try {
     await page
       .getByRole("button", { name: "New whiteboard", exact: true })
       .click();
-    await page
-      .getByRole("button", { name: "Add rectangle", exact: true })
-      .click();
-    await page.getByRole("button", { name: "Add text", exact: true }).click();
+    await boardAction(page, "Shapes", "Add rectangle");
+    await boardAction(page, "Insert", "Add text");
     await page
       .getByLabel("Text content", { exact: true })
       .fill("A little room to think.");
+    await page.getByRole("button", { name: "Surface", exact: true }).click();
     await page.getByLabel("Whiteboard background").selectOption("grid");
     await page
       .getByRole("button", { name: "Full screen", exact: true })
