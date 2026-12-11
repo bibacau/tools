@@ -83,7 +83,7 @@ export default defineConfig({
               "Content-Security-Policy",
               "default-src 'self';script-src 'self' 'unsafe-eval' blob: 'sha256-" +
                 hash +
-                "';style-src 'self' 'unsafe-inline';img-src 'self' data: blob:;connect-src 'self' ws: wss: https://staticimgly.com https://ipapi.co https://ipwho.is https://speed.cloudflare.com;worker-src 'self' blob:",
+                "';style-src 'self' 'unsafe-inline';img-src 'self' data: blob:;connect-src 'self' ws: wss: https://staticimgly.com https://ipapi.co https://ipwho.is https://speed.cloudflare.com;media-src 'self' blob:;worker-src 'self' blob:",
             );
           next();
         });

@@ -9,7 +9,11 @@ app.get("/{*path}", (req, res) =>
 const server = app.listen(8006, "127.0.0.1");
 const browser = await chromium.launch({
   executablePath: process.env.CHROMIUM_PATH || "/usr/bin/chromium",
-  args: ["--no-sandbox"],
+  args: [
+    "--no-sandbox",
+    "--use-fake-ui-for-media-stream",
+    "--use-fake-device-for-media-stream",
+  ],
 });
 try {
   const context = await browser.newContext({
@@ -34,6 +38,7 @@ try {
             "openWeb",
             "stopAlarm",
             "notesPrivacy",
+            "recordingScreen",
           ].map((name) => ({ name, rtype: "promise" })),
         },
         { name: "CapacitorHttp", methods: [{ name: "get", rtype: "promise" }] },
@@ -47,6 +52,8 @@ try {
       ],
       nativeCallback: () => "test-listener",
       nativePromise: async (plugin, method, options) => {
+        window.testNativeCalls ||= [];
+        window.testNativeCalls.push({ plugin, method, options });
         if (plugin === "CapacitorHttp") {
           window.testIPRequests ||= [];
           window.testIPRequests.push(options.url);
@@ -206,12 +213,37 @@ try {
     ),
     true,
   );
+  await page.goto("http://127.0.0.1:8006/voice-record");
+  await page.getByRole("button", { name: "Record", exact: true }).click();
+  await page.getByText("0:01", { exact: true }).waitFor();
+  await page
+    .getByRole("button", { name: "Stop recording", exact: true })
+    .click();
+  await page
+    .getByRole("button", { name: "Skip name & save", exact: true })
+    .click();
+  await page
+    .getByRole("heading", { name: "Recording 1", exact: true })
+    .waitFor();
+  const calls = await page.evaluate(() => window.testNativeCalls);
+  assert.ok(
+    calls.some(
+      (c) => c.method === "permission" && c.options.kind === "microphone",
+    ),
+  );
+  assert.ok(
+    calls.some((c) => c.method === "recordingScreen" && c.options.active),
+  );
+  assert.ok(
+    calls.some((c) => c.method === "recordingScreen" && !c.options.active),
+  );
+  assert.equal(api.length, 0, "Native Voice Record uploaded data");
   await page.screenshot({
     path: "/tmp/personal-os-android/native-mobile.png",
     fullPage: true,
   });
   console.log(
-    "Standalone mobile browser: Notes-only unlock/relock (native boundary mocked), encrypted reload persistence, zero API requests, Back navigation, whiteboard editing, Playground execution, native HTTP fallback fixture/map and mobile layout passed. This is not Android hardware/service verification.",
+    "Standalone mobile browser: Notes-only unlock/relock (native boundary mocked), encrypted reload persistence, zero API requests, Back navigation, whiteboard editing, Playground execution, native HTTP fallback fixture/map, real fake-mic encoding/local saving with microphone/screen bridge calls, and mobile layout passed. This is not Android hardware/service verification.",
   );
 } finally {
   await browser.close();

@@ -220,3 +220,225 @@
     padding: 16px;
   }
 }
+
+.board-quickbar {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+  align-items: center;
+}
+.board-quickbar button {
+  min-height: 42px;
+  padding: 8px 11px;
+}
+.board-quickbar button.active {
+  background: var(--accent);
+  color: var(--bg);
+}
+.board-viewbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 12px;
+  margin: 12px 0;
+}
+.board-viewbar label {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+.board-viewbar select {
+  width: auto;
+  max-width: 200px;
+}
+.board-canvas-host {
+  height: 560px;
+  min-height: 0;
+}
+.board-style-settings[hidden] {
+  display: none !important;
+}
+.whiteboard.is-fullscreen {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  margin: 0 !important;
+  padding: 12px !important;
+  border-radius: 0 !important;
+  background: var(--panel);
+  height: 100dvh;
+  display: flex;
+  flex-direction: column;
+}
+.whiteboard.is-fullscreen .board-controls {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  padding: 0;
+  border: 0;
+  margin: 0;
+}
+.whiteboard.is-fullscreen
+  :is(.board-management, .board-name, .board-advanced, .board-help) {
+  display: none !important;
+}
+.whiteboard.is-fullscreen .board-canvas-host {
+  flex: 1;
+  height: auto;
+  min-height: 100px;
+}
+.whiteboard.is-fullscreen .board-quickbar {
+  flex-shrink: 0;
+  margin-bottom: 4px;
+}
+.whiteboard.is-fullscreen .board-style-settings {
+  max-height: 24dvh;
+  overflow: auto;
+  flex-shrink: 0;
+  margin: 4px 0;
+}
+.whiteboard.is-fullscreen .board-save-status {
+  margin: 4px 0;
+  font-size: 11px;
+}
+@media (max-width: 620px) {
+  .board-canvas-host {
+    height: 430px;
+  }
+  .board-viewbar {
+    font-size: 10px;
+  }
+  .whiteboard.is-fullscreen {
+    padding: 8px !important;
+  }
+  .board-quickbar button {
+    padding: 6px 9px;
+    font-size: 12px;
+  }
+}
+
+.wheel-card {
+  min-width: 0;
+}
+.wheel-stage {
+  width: min(100%, 330px);
+  max-width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  margin: 26px auto;
+}
+.wheel.wheel-svg {
+  position: static;
+  display: block;
+  top: auto;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 1;
+  border: 0;
+  border-radius: 50%;
+  box-shadow: 0 8px 24px #0002;
+  overflow: visible;
+}
+.wheel-pointer {
+  top: -5px;
+  left: calc(50% - 11px);
+  border-left-width: 11px;
+  border-right-width: 11px;
+  border-top: 24px solid var(--text);
+}
+@media (prefers-reduced-motion: reduce) {
+  .wheel.wheel-svg {
+    transition: none;
+  }
+}
+[data-motion="off"] .wheel.wheel-svg {
+  transition: none;
+}
+
+.voice-studio canvas,
+.voice-player canvas {
+  display: block;
+  width: 100%;
+  max-height: 180px;
+  background: #fff9e8;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+}
+.voice-waveform {
+  touch-action: none;
+  cursor: crosshair;
+}
+.voice-session {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin: 20px 0;
+  color: var(--text);
+  font-size: 14px;
+  flex-wrap: wrap;
+}
+.voice-session strong {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  font-size: 32px;
+}
+.voice-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background: var(--muted);
+}
+.voice-session.recording .voice-dot {
+  background: #b55341;
+  box-shadow: 0 0 0 6px #b5534122;
+}
+.voice-player {
+  margin-top: 20px;
+}
+.voice-player input[type="range"] {
+  width: 100%;
+}
+.voice-player .action-row label {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+}
+.voice-player small {
+  display: block;
+  margin-top: 8px;
+  color: var(--muted);
+}
+.voice-save-dialog {
+  max-width: 520px;
+  width: calc(100vw - 32px);
+  max-height: calc(100dvh - 32px);
+  overflow: auto;
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  padding: 24px;
+  box-shadow: 0 20px 80px #0005;
+}
+.voice-save-dialog::backdrop {
+  background: #17251f99;
+  backdrop-filter: blur(3px);
+}
+.voice-save-dialog input {
+  width: 100%;
+  margin: 10px 0;
+}
+.board-style-settings .board-text-editor {
+  flex: 1 0 100%;
+  max-width: none !important;
+}
+.board-text-editor textarea {
+  width: 100%;
+  min-height: 62px;
+}

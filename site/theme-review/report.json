@@ -1,6 +1,6 @@
 {
   "theme": "Sunday Picnic",
-  "generatedAt": "2026-12-03T07:10:42.619Z",
+  "generatedAt": "2026-12-11T12:01:00.074Z",
   "syntheticData": true,
   "entries": [
     {
@@ -99,6 +99,21 @@
       "device": "desktop",
       "path": "screenshots/desktop/web.png",
       "viewport": "screenshots/desktop/web-viewport.png",
+      "theme": "sunday-picnic",
+      "width": 1440,
+      "layoutViewportWidth": 1440,
+      "documentWidth": 1440,
+      "overflow": [],
+      "lowContrast": [],
+      "brokenImages": [],
+      "errors": []
+    },
+    {
+      "id": "voice-record",
+      "label": "voice-record",
+      "device": "desktop",
+      "path": "screenshots/desktop/voice-record.png",
+      "viewport": "screenshots/desktop/voice-record-viewport.png",
       "theme": "sunday-picnic",
       "width": 1440,
       "layoutViewportWidth": 1440,
@@ -684,6 +699,21 @@
       "device": "mobile",
       "path": "screenshots/mobile/web.png",
       "viewport": "screenshots/mobile/web-viewport.png",
+      "theme": "sunday-picnic",
+      "width": 390,
+      "layoutViewportWidth": 390,
+      "documentWidth": 390,
+      "overflow": [],
+      "lowContrast": [],
+      "brokenImages": [],
+      "errors": []
+    },
+    {
+      "id": "voice-record",
+      "label": "voice-record",
+      "device": "mobile",
+      "path": "screenshots/mobile/voice-record.png",
+      "viewport": "screenshots/mobile/voice-record-viewport.png",
       "theme": "sunday-picnic",
       "width": 390,
       "layoutViewportWidth": 390,

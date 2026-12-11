@@ -4,7 +4,7 @@
 
 [Open the Android download website](https://bibacau.github.io/tools/). Tap the button on your phone, open the downloaded APK, then tap Install.
 
-A private, offline-first workspace with eighteen everyday tools. React + TypeScript + Vite; an Express server; Prisma's JavaScript query engine over SQLite; IndexedDB for device-local records; a versioned Workbox PWA. No CDN assets or hosted fonts for the application shell; background removal optionally downloads its model/runtime. Runs on **port 8002**.
+A private, offline-first workspace with nineteen everyday tools. React + TypeScript + Vite; an Express server; Prisma's JavaScript query engine over SQLite; IndexedDB for device-local records; a versioned Workbox PWA. No CDN assets or hosted fonts for the application shell; background removal optionally downloads its model/runtime. Runs on **port 8002**.
 
 ## Docker
 
@@ -272,3 +272,7 @@ The home screen now puts search and four working quick actions first, adds compa
 ## Tools 1.5.1 — automation diagnostics and IP fallback
 
 Adds notification match/skip/failure history, per-notification reply detection, Instagram Lite selection, floating automation editing with discard confirmation, persistent collapsible results, native device-side IP requests and an `ipwho.is` fallback. Fixes premature browser schedule/countdown dispatch, manual cooldown/Pause All behavior, stale native alarms after editing, alarm timeout reuse and revoked-permission configuration problems. [Investigation, privacy details, test coverage and physical-device limits](docs/AUTOMATION-IP-FIXES.md).
+
+## Tools 1.6.0 — whiteboard, wheel and Voice Record
+
+Adds a full-screen whiteboard toolbar, saved white/grid backgrounds, one-finger ink, two-finger grab/pinch zoom, expandable pen/text settings and normal phone text entry. Fixes background/grid movement and redraws Lucky Wheel as responsive weighted SVG wedges. New **Voice Record** saves clips locally after an explicit keep/discard choice, with default numbering, waveforms, playback/seeking, rename/delete and downloads. Android microphone permission and screen-awake requests occur in the tool; no global lock is added. [Release details, browser support, audio backup behavior, screenshots and hardware-test limits](docs/WHITEBOARD-VOICE-RELEASE.md).

@@ -1,0 +1,24 @@
+{
+  "syntheticData": true,
+  "syntheticMicrophone": true,
+  "checks": [
+    {
+      "device": "desktop",
+      "viewport": {
+        "width": 1440,
+        "height": 1000
+      },
+      "documentWidth": 1440,
+      "errors": []
+    },
+    {
+      "device": "mobile",
+      "viewport": {
+        "width": 390,
+        "height": 844
+      },
+      "documentWidth": 390,
+      "errors": []
+    }
+  ]
+}

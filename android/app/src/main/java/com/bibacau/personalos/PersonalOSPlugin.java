@@ -22,6 +22,10 @@ import org.json.*;
   name = "PersonalOS",
   permissions = {
     @com.getcapacitor.annotation.Permission(
+      alias = "microphone",
+      strings = { Manifest.permission.RECORD_AUDIO }
+    ),
+    @com.getcapacitor.annotation.Permission(
       alias = "notifications",
       strings = { Manifest.permission.POST_NOTIFICATIONS }
     ),
@@ -77,6 +81,13 @@ public class PersonalOSPlugin extends Plugin {
   public void permission(PluginCall call) {
     if (!safe(call)) return;
     String kind = call.getString("kind", "");
+    if (kind.equals("microphone")) {
+      if (
+        getPermissionState("microphone") != PermissionState.GRANTED
+      ) requestPermissionForAlias("microphone", call, "microphonePermission");
+      else call.resolve();
+      return;
+    }
     if (kind.equals("notifications")) {
       if (
         Build.VERSION.SDK_INT >= 33 &&
@@ -112,6 +123,33 @@ public class PersonalOSPlugin extends Plugin {
       } catch (Exception e) {
         call.reject("Open Android app settings to grant this access.");
       }
+    });
+  }
+
+  @PermissionCallback
+  private void microphonePermission(PluginCall call) {
+    if (
+      getPermissionState("microphone") == PermissionState.GRANTED
+    ) call.resolve();
+    else call.reject(
+      "Microphone permission was denied. Enable it in Android app settings, then press Record again."
+    );
+  }
+
+  @PluginMethod
+  public void recordingScreen(PluginCall call) {
+    if (!safe(call)) return;
+    boolean active = call.getBoolean("active", false);
+    getActivity().runOnUiThread(() -> {
+      if (active) getActivity()
+        .getWindow()
+        .addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON);
+      else getActivity()
+        .getWindow()
+        .clearFlags(
+          android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON
+        );
+      call.resolve();
     });
   }
 

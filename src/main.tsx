@@ -64,6 +64,12 @@ function App() {
     [install, setInstall] = useState<any>(null);
   const backRef = useRef<() => void>(() => {});
   backRef.current = () => {
+    if (
+      !window.dispatchEvent(
+        new Event("tools:before-back", { cancelable: true }),
+      )
+    )
+      return;
     if (palette) {
       setPalette(false);
       return;
@@ -196,6 +202,12 @@ function App() {
         : [...prefs.favorites, id],
     });
   function go(id: string) {
+    if (
+      !window.dispatchEvent(
+        new Event("tools:before-navigation", { cancelable: true }),
+      )
+    )
+      return;
     if (id !== "notes") store.lockNotes();
     navigateTo(id);
     setPage(id);

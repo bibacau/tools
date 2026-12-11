@@ -1,0 +1,151 @@
+import { test, expect } from "@playwright/test";
+import { readFile } from "node:fs/promises";
+test.use({
+  viewport: { width: 390, height: 844 },
+  hasTouch: true,
+  isMobile: true,
+  reducedMotion: "reduce",
+});
+test("whiteboard full-screen keeps controls, two-finger grab/zoom cancels stray ink, white background and text style persist", async ({
+  page,
+  context,
+}) => {
+  await page.goto("/whiteboard");
+  await page
+    .getByRole("button", { name: "New whiteboard", exact: true })
+    .click();
+  await page.getByRole("button", { name: "Pen", exact: true }).click();
+  await page.getByLabel("Whiteboard background").selectOption("white");
+  await page.getByRole("button", { name: "Full screen", exact: true }).click();
+  await expect(page.locator(".whiteboard")).toHaveClass(/is-fullscreen/);
+  for (const name of [
+    "Undo",
+    "Redo",
+    "Pen",
+    "Grab",
+    "Eraser",
+    "Text",
+    "Exit full screen",
+  ])
+    await expect(page.getByRole("button", { name, exact: true })).toBeVisible();
+  const host = page.getByRole("application", {
+    name: "Interactive whiteboard canvas",
+  });
+  const box = (await host.boundingBox())!;
+  const client = await context.newCDPSession(page);
+  const touch = (
+    type: string,
+    points: { x: number; y: number; id: number }[],
+  ) => client.send("Input.dispatchTouchEvent", { type, touchPoints: points });
+  const y = box.y + 100,
+    x = box.x + 80;
+  await touch("touchStart", [{ x, y, id: 1 }]);
+  await touch("touchMove", [{ x: x + 30, y: y + 30, id: 1 }]);
+  await touch("touchEnd", []);
+  await expect(page.locator(".board-help")).toContainText("1 objects");
+  await touch("touchStart", [{ x, y, id: 1 }]);
+  await touch("touchStart", [
+    { x, y, id: 1 },
+    { x: x + 100, y, id: 2 },
+  ]);
+  await touch("touchMove", [
+    { x: x + 30, y: y + 20, id: 1 },
+    { x: x + 130, y: y + 20, id: 2 },
+  ]);
+  await touch("touchEnd", []);
+  await expect(page.locator(".board-help")).toContainText("1 objects");
+  await expect
+    .poll(() => host.evaluate((el) => el.style.getPropertyValue("--grid-x")))
+    .toBe("30px");
+  await touch("touchStart", [
+    { x, y, id: 1 },
+    { x: x + 100, y, id: 2 },
+  ]);
+  await touch("touchMove", [
+    { x: x - 25, y, id: 1 },
+    { x: x + 125, y, id: 2 },
+  ]);
+  await touch("touchEnd", []);
+  await expect(page.locator(".board-help")).toContainText("150% zoom");
+  await expect(page.locator(".board-help")).toContainText("1 objects");
+  const corner = await page
+    .locator("canvas.lower-canvas")
+    .evaluate((c: HTMLCanvasElement) =>
+      Array.from(c.getContext("2d")!.getImageData(1, 1, 1, 1).data),
+    );
+  expect(corner).toEqual([255, 255, 255, 255]);
+  await page.getByRole("button", { name: "Undo", exact: true }).click();
+  await expect(page.locator(".board-help")).toContainText("0 objects");
+  await page.getByRole("button", { name: "Redo", exact: true }).click();
+  await page.getByRole("button", { name: "Text", exact: true }).click();
+  const textBox = (await host.boundingBox())!;
+  await touch("touchStart", [{ x: textBox.x + 100, y: textBox.y + 90, id: 1 }]);
+  await touch("touchEnd", []);
+  await page
+    .getByLabel("Text content", { exact: true })
+    .fill("Hello from my board");
+  await page
+    .getByRole("combobox", { name: "Font", exact: true })
+    .selectOption("Georgia");
+  await page.getByLabel("Text size", { exact: true }).fill("40");
+  await page
+    .getByRole("button", { name: "Exit full screen", exact: true })
+    .click();
+  const event = page.waitForEvent("download");
+  await page
+    .getByRole("button", { name: "Editable project", exact: true })
+    .click();
+  const value = JSON.parse(
+    await readFile((await (await event).path())!, "utf8"),
+  );
+  expect(value.content.grid).toBe(false);
+  expect(value.content.canvas.objects).toHaveLength(2);
+  const text = value.content.canvas.objects.find(
+    (o: any) => o.type.toLowerCase() === "textbox",
+  );
+  expect(text.fontFamily).toBe("Georgia");
+  expect(text.fontSize).toBe(40);
+  expect(text.text).toContain("Hello");
+  await expect(page.getByRole("status")).toContainText("Saved");
+  await page.reload();
+  await expect(page.getByLabel("Whiteboard background")).toHaveValue("white");
+  await expect(page.locator(".board-help")).toContainText("2 objects");
+  await page.getByRole("button", { name: "Full screen", exact: true }).click();
+  await page.screenshot({
+    path: "test-results/whiteboard-fullscreen-mobile.png",
+  });
+});
+test("lucky wheel is fully visible on a narrow phone, omits zero-weight wedges and reveals the chosen result", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 320, height: 740 });
+  await page.addInitScript(() => {
+    crypto.getRandomValues = (array: any) => {
+      array.fill(0);
+      return array;
+    };
+  });
+  await page.goto("/wheel");
+  await page.getByRole("button", { name: "New wheel", exact: true }).click();
+  for (const [i, n] of [0, 1, 3, 0].entries())
+    await page.getByLabel("Weight " + (i + 1), { exact: true }).fill(String(n));
+  const wheel = page.getByRole("img", { name: /weighted wheel/ });
+  await expect(wheel).toBeVisible();
+  const b = (await wheel.boundingBox())!;
+  expect(b.x).toBeGreaterThanOrEqual(0);
+  expect(b.x + b.width).toBeLessThanOrEqual(320);
+  expect(b.height).toBeGreaterThan(200);
+  expect(await wheel.locator("path").count()).toBe(2);
+  await page.getByRole("button", { name: "Give it a spin" }).click();
+  await expect(page.locator(".winner")).toContainText("No");
+  await page.screenshot({
+    path: "test-results/lucky-wheel-mobile.png",
+    fullPage: true,
+  });
+  for (let i = 1; i <= 4; i++)
+    await page.getByLabel("Weight " + i, { exact: true }).fill("0");
+  await expect(
+    page.getByRole("button", { name: "Give it a spin" }),
+  ).toBeDisabled();
+  expect(await wheel.locator("path").count()).toBe(0);
+});

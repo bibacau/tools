@@ -109,6 +109,11 @@ export function validateBoardProject(value: any) {
       throw Error("Unsupported canvas background");
   if (value.content.canvas.backgroundImage || value.content.canvas.overlayImage)
     throw Error("Use embedded image objects instead of external backgrounds");
+  if (
+    value.content.grid !== undefined &&
+    typeof value.content.grid !== "boolean"
+  )
+    throw Error("Invalid grid preference");
   const v = value.content.viewport;
   if (
     v &&

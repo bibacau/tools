@@ -1,3 +1,4 @@
+import { wheelSegments } from "./wheel-geometry";
 import NotesGate from "./notes-gate";
 import WebShortcuts from "./web-shortcuts";
 import MP4MP3 from "./mp4-mp3";
@@ -30,6 +31,7 @@ import {
 import { units, convert, volumeMass, densities } from "./units";
 const ImageTools = lazy(() => import("./image-tools"));
 const URLCleaner = lazy(() => import("./url-cleaner"));
+const VoiceRecord = lazy(() => import("./voice-record"));
 const Whiteboard = lazy(() => import("./whiteboard"));
 const Playground = lazy(() => import("./playground"));
 const TypingRace = lazy(() => import("./typing-race"));
@@ -461,7 +463,11 @@ function QR() {
       </section>
       <section className="panel qr-preview">
         {url && <img src={url} alt="Generated QR code" />}
-        {error && <p className="error">{error}</p>}
+        {error && (
+          <p role="alert" className="error">
+            {error}
+          </p>
+        )}
         <div className="actions">
           <button
             onClick={async () => {
@@ -735,14 +741,7 @@ function WheelCard({
   const update = (v: any) => void store.put(row.id, { ...w, ...v });
   const entries: any[] = w.entries || [];
   const total = entries.reduce((s, e) => s + Math.max(0, +e.weight), 0);
-  let pos = 0;
-  const gradient = entries
-    .map((e, i) => {
-      const start = pos;
-      pos += (Math.max(0, +e.weight) / total) * 100;
-      return `${e.color || wheelColors[i % 6]} ${start}% ${pos}%`;
-    })
-    .join(",");
+  const segments = wheelSegments(entries);
   const spin = () => {
     if (spinning) return;
     try {
@@ -762,6 +761,11 @@ function WheelCard({
       setSpinning(true);
       setWinner("");
       setError("");
+      const duration =
+        window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+        document.documentElement.dataset.motion === "off"
+          ? 30
+          : 3500;
       timeout.current = setTimeout(() => {
         setWinner(entries[i].label);
         record(w.name, entries[i].label, { tool: "wheel", wheelId: row.id });
@@ -780,7 +784,7 @@ function WheelCard({
         }
         if (w.removeWinner)
           update({ entries: entries.filter((_, j) => j !== i) });
-      }, 3500);
+      }, duration);
     } catch (e) {
       setError((e as Error).message);
     }
@@ -818,35 +822,84 @@ function WheelCard({
       </div>
       <div className="wheel-stage">
         <div className="wheel-pointer" />
-        <div
-          className="wheel"
-          style={{
-            background: total ? `conic-gradient(${gradient})` : "#333",
-            transform: `rotate(${angle}deg)`,
-          }}
+        <svg
+          className="wheel wheel-svg"
+          viewBox="0 0 320 320"
+          role="img"
+          aria-label={
+            w.name +
+            " weighted wheel with " +
+            segments.length +
+            " active entries"
+          }
+          style={{ transform: `rotate(${angle}deg)` }}
         >
-          {entries.map((e, i) => {
-            const before =
-              (entries
-                .slice(0, i)
-                .reduce((s, x) => s + Math.max(0, +x.weight), 0) /
-                total) *
-              360;
-            const mid = before + (Math.max(0, +e.weight) / total) * 180;
-            return (
-              <span
-                key={i}
-                style={{
-                  transform: `rotate(${mid}deg) translateY(-86px) rotate(-90deg)`,
-                }}
-              >
-                {e.label}
-              </span>
-            );
-          })}
-          <div className="wheel-hub">✦</div>
-        </div>
+          <circle
+            cx="160"
+            cy="160"
+            r="157"
+            fill="var(--panel)"
+            stroke="var(--border)"
+            strokeWidth="2"
+          />
+          {!segments.length && (
+            <circle cx="160" cy="160" r="150" fill="var(--border)" />
+          )}
+          {segments.map((e) => (
+            <g key={e.index}>
+              <title>
+                {e.label} — {Math.round(e.sweep / 3.6)}%
+              </title>
+              {e.path ? (
+                <path
+                  d={e.path}
+                  fill={e.color}
+                  stroke="var(--panel)"
+                  strokeWidth="1.5"
+                />
+              ) : (
+                <circle cx="160" cy="160" r="150" fill={e.color} />
+              )}
+              {e.sweep >= 12 && (
+                <text
+                  x={e.x}
+                  y={e.y}
+                  textAnchor="middle"
+                  dominantBaseline="middle"
+                  fill={e.textColor}
+                  fontSize="12"
+                  fontWeight="700"
+                >
+                  {e.label.length > 13 ? e.label.slice(0, 12) + "…" : e.label}
+                </text>
+              )}
+            </g>
+          ))}
+          <circle
+            cx="160"
+            cy="160"
+            r="25"
+            fill="var(--panel)"
+            stroke="var(--border)"
+            strokeWidth="3"
+          />
+          <text
+            x="160"
+            y="161"
+            textAnchor="middle"
+            dominantBaseline="middle"
+            fontSize="24"
+            fill="var(--text)"
+          >
+            ✦
+          </text>
+        </svg>
       </div>
+      {!total && (
+        <p className="subtle">
+          Give at least one entry a positive weight to spin.
+        </p>
+      )}
       <button
         className="primary full"
         disabled={spinning || !total}
@@ -1614,6 +1667,12 @@ export default function Tools({ id }: { id: string; prefs: any }) {
       return (
         <Suspense fallback={<div className="panel">Opening speed test…</div>}>
           <WiFiSpeedTest />
+        </Suspense>
+      );
+    case "voice-record":
+      return (
+        <Suspense fallback={<div className="panel">Opening Voice Record…</div>}>
+          <VoiceRecord />
         </Suspense>
       );
     case "whiteboard":

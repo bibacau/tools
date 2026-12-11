@@ -1,3 +1,4 @@
+import { installBoardTouch } from "./whiteboard-touch";
 import { useState, useEffect, useRef } from "react";
 import * as f from "fabric";
 import * as store from "./store";
@@ -5,7 +6,7 @@ import { saveDocument } from "./documents";
 import { validateBoardProject } from "./whiteboard-core";
 import { download, dataURLToBlob } from "./utils";
 import { convertImage } from "./image-utils";
-type Content = { canvas: any; viewport: number[] };
+type Content = { canvas: any; viewport: number[]; grid?: boolean };
 type Active = {
   id: string;
   version?: string;
@@ -27,6 +28,8 @@ export default function Whiteboard() {
     [font, setFont] = useState("Arial"),
     [fontSize, setFontSize] = useState(28),
     [grid, setGrid] = useState(true),
+    [full, setFull] = useState(false),
+    [settingsOpen, setSettingsOpen] = useState(false),
     [snap, setSnap] = useState(false),
     [zoom, setZoom] = useState(1),
     [status, setStatus] = useState(""),
@@ -38,6 +41,48 @@ export default function Whiteboard() {
   useEffect(() => {
     if (id) localStorage.setItem("personal-os-last-whiteboard", id);
   }, [id]);
+  const textInput = useRef<HTMLTextAreaElement>(null);
+  const root = useRef<HTMLElement>(null);
+  const gridRef = useRef(grid);
+  gridRef.current = grid;
+  const exitFull = () => {
+    setFull(false);
+    if (document.fullscreenElement === root.current)
+      void document.exitFullscreen().catch(() => {});
+  };
+  const toggleFull = () => {
+    if (full) {
+      exitFull();
+      return;
+    }
+    setFull(true);
+    setSettingsOpen(false);
+    void root.current?.requestFullscreen?.().catch(() => {});
+  };
+  useEffect(() => {
+    if (!full) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const escape = (e: KeyboardEvent) => {
+      if (e.key === "Escape") exitFull();
+    };
+    const back = (e: Event) => {
+      e.preventDefault();
+      exitFull();
+    };
+    const change = () => {
+      if (!document.fullscreenElement) setFull(false);
+    };
+    window.addEventListener("keydown", escape);
+    window.addEventListener("tools:before-back", back);
+    document.addEventListener("fullscreenchange", change);
+    return () => {
+      document.body.style.overflow = previous;
+      window.removeEventListener("keydown", escape);
+      window.removeEventListener("tools:before-back", back);
+      document.removeEventListener("fullscreenchange", change);
+    };
+  }, [full]);
   const finishPolygonRef = useRef<() => void>(() => {});
   const host = useRef<HTMLDivElement>(null),
     canvas = useRef<f.Canvas | null>(null),
@@ -72,7 +117,11 @@ export default function Whiteboard() {
     const c = canvas.current,
       a = active.current;
     if (!c || !a || loading.current) return;
-    a.content = { canvas: c.toJSON(), viewport: [...c.viewportTransform] };
+    a.content = {
+      canvas: c.toJSON(),
+      viewport: [...c.viewportTransform],
+      grid: gridRef.current,
+    };
     a.dirty = true;
     setStatus("Saving on this device…");
     const text = JSON.stringify(a.content.canvas);
@@ -92,18 +141,16 @@ export default function Whiteboard() {
     }
     setCount(c.getObjects().length);
     setZoom(c.getZoom());
-    host.current?.style.setProperty(
-      "--grid-size",
-      String(20 * c.getZoom()) + "px",
-    );
-    host.current?.style.setProperty("--grid-x", c.viewportTransform[4] + "px");
-    host.current?.style.setProperty("--grid-y", c.viewportTransform[5] + "px");
     clearTimeout(saveTimer.current);
     saveTimer.current = setTimeout(flush, 300);
   }
   const selected = () => {
     const o = canvas.current?.getActiveObject();
     if (o) {
+      if (o instanceof f.Textbox || o instanceof f.IText) {
+        setFont(o.fontFamily);
+        setFontSize(o.fontSize);
+      }
       setSelection({
         left: Math.round(o.left),
         top: Math.round(o.top),
@@ -111,6 +158,9 @@ export default function Whiteboard() {
         height: Math.round(o.getScaledHeight()),
         angle: Math.round(o.angle),
         type: o.type,
+        ...(o instanceof f.Textbox || o instanceof f.IText
+          ? { text: o.text }
+          : {}),
       });
     } else setSelection(null);
   };
@@ -128,6 +178,8 @@ export default function Whiteboard() {
     if (!row) return;
     const data = row.data;
     setName(data.name);
+    setGrid(data.content?.grid !== false);
+    gridRef.current = data.content?.grid !== false;
     active.current = {
       id,
       version: row.version,
@@ -144,11 +196,39 @@ export default function Whiteboard() {
       width: host.current.clientWidth || 800,
       height: window.innerWidth < 620 ? 430 : 560,
       backgroundColor: "#ffffff",
+      backgroundVpt: false,
       preserveObjectStacking: true,
       selection: true,
       allowTouchScrolling: false,
     });
     canvas.current = c;
+    const syncGrid = () => {
+      host.current?.style.setProperty("--grid-size", 20 * c.getZoom() + "px");
+      host.current?.style.setProperty(
+        "--grid-x",
+        c.viewportTransform[4] + "px",
+      );
+      host.current?.style.setProperty(
+        "--grid-y",
+        c.viewportTransform[5] + "px",
+      );
+    };
+    c.on("after:render", syncGrid);
+    const removeTouch = installBoardTouch(
+      c,
+      () => settings.current,
+      () => snapshot(),
+      (p) => addObject("text", p),
+      () => {
+        if (draft) {
+          loading.current = true;
+          c.remove(draft);
+          loading.current = false;
+          draft = null;
+          start = null;
+        }
+      },
+    );
     loading.current = true;
     setBoardReady(false);
     let disposed = false;
@@ -173,6 +253,7 @@ export default function Whiteboard() {
         setCount(c.getObjects().length);
         setZoom(c.getZoom());
         configure();
+        c.backgroundVpt = false;
         c.requestRenderAll();
       })
       .catch((e) => {
@@ -215,13 +296,17 @@ export default function Whiteboard() {
       if (loading.current) return;
       const mode = settings.current.tool;
       const p = point(location(e));
-      if (mode === "pan" || space || e.altKey) {
+      if (mode === "grab" || space || e.altKey) {
         pan = true;
         last = {
           x: e.clientX ?? e.touches?.[0]?.clientX,
           y: e.clientY ?? e.touches?.[0]?.clientY,
         };
         c.selection = false;
+        return;
+      }
+      if (mode === "text") {
+        addObject("text", p);
         return;
       }
       if (mode === "eraser") {
@@ -351,7 +436,19 @@ export default function Whiteboard() {
     c.on("mouse:dblclick", () => {
       if (settings.current.tool === "polygon") finishPolygon();
     });
+    c.on("object:added", ({ target }) => {
+      target.set({
+        selectable: settings.current.tool === "select",
+        evented:
+          settings.current.tool === "select" ||
+          settings.current.tool === "eraser",
+      });
+    });
     c.on("path:created", () => snapshot());
+    c.on("text:changed", () => {
+      snapshot();
+      selected();
+    });
     c.on("object:modified", () => {
       if (settings.current.snap) {
         for (const o of c.getActiveObjects())
@@ -453,7 +550,7 @@ export default function Whiteboard() {
       if (!disposed && host.current)
         c.setDimensions({
           width: host.current.clientWidth,
-          height: window.innerWidth < 620 ? 430 : 560,
+          height: host.current.clientHeight || 560,
         });
     });
     observer.observe(host.current);
@@ -476,6 +573,7 @@ export default function Whiteboard() {
       disposed = true;
       loading.current = false;
       observer.disconnect();
+      removeTouch();
       window.removeEventListener("keydown", key);
       window.removeEventListener("keyup", up);
       window.removeEventListener("paste", paste);
@@ -489,7 +587,11 @@ export default function Whiteboard() {
     c.isDrawingMode = ["pen", "pencil", "highlighter"].includes(tool);
     c.selection = tool === "select";
     c.defaultCursor =
-      tool === "pan" ? "grab" : tool === "eraser" ? "not-allowed" : "crosshair";
+      tool === "grab"
+        ? "grab"
+        : tool === "eraser"
+          ? "not-allowed"
+          : "crosshair";
     if (c.isDrawingMode) {
       const brush = new f.PencilBrush(c);
       brush.width =
@@ -515,7 +617,7 @@ export default function Whiteboard() {
         evented: tool === "select" || tool === "eraser",
       });
     c.requestRenderAll();
-  }, [tool, color, stroke, opacity, id]);
+  }, [tool, color, stroke, opacity, id, boardReady]);
   async function undo(delta: number) {
     const c = canvas.current,
       next = cursor.current + delta;
@@ -537,10 +639,10 @@ export default function Whiteboard() {
     }
   }
   const center = () => canvas.current?.getVpCenter() || new f.Point(100, 100);
-  function addObject(kind: string) {
+  function addObject(kind: string, at?: f.Point) {
     const c = canvas.current;
     if (!c) return;
-    const p = center(),
+    const p = at || center(),
       opts = {
         left: p.x,
         top: p.y,
@@ -605,7 +707,22 @@ export default function Whiteboard() {
     c.requestRenderAll();
     snapshot();
     selected();
+    if (kind === "text") {
+      setSettingsOpen(true);
+      setTimeout(() => {
+        textInput.current?.focus();
+        textInput.current?.select();
+      }, 0);
+    }
   }
+  useEffect(() => {
+    const o = canvas.current?.getActiveObject();
+    if (o instanceof f.Textbox || o instanceof f.IText) {
+      o.set({ fontFamily: font, fontSize, fill: color, opacity });
+      canvas.current?.requestRenderAll();
+      snapshot();
+    }
+  }, [font, fontSize, color, opacity]);
   async function addImages(files: File[]) {
     for (const file of files) {
       try {
@@ -785,8 +902,11 @@ export default function Whiteboard() {
     );
   }
   return (
-    <section className="panel whiteboard">
-      <div className="actions">
+    <section
+      ref={root}
+      className={"panel whiteboard" + (full ? " is-fullscreen" : "")}
+    >
+      <div className="actions board-management">
         <select
           aria-label="Saved whiteboards"
           value={id}
@@ -873,7 +993,7 @@ export default function Whiteboard() {
         </div>
       ) : (
         <>
-          <label>
+          <label className="board-name">
             Whiteboard name
             <input
               value={name}
@@ -889,14 +1009,58 @@ export default function Whiteboard() {
             />
           </label>
           <fieldset className="board-controls" disabled={!boardReady}>
-            <div className="drawing-toolbar">
+            <div
+              className="board-quickbar"
+              role="toolbar"
+              aria-label="Whiteboard tools"
+            >
+              <button
+                disabled={historyIndex === 0}
+                onClick={() => void undo(-1)}
+              >
+                Undo
+              </button>
+              <button
+                disabled={historyIndex >= historyLength - 1}
+                onClick={() => void undo(1)}
+              >
+                Redo
+              </button>
               {[
-                "select",
-                "pan",
-                "pen",
+                ["select", "Select"],
+                ["pen", "Pen"],
+                ["grab", "Grab"],
+                ["eraser", "Eraser"],
+                ["text", "Text"],
+              ].map(([mode, label]) => (
+                <button
+                  key={mode}
+                  aria-pressed={tool === mode}
+                  className={tool === mode ? "active" : ""}
+                  onClick={() => {
+                    canvas.current?.discardActiveObject();
+                    setTool(mode);
+                    if (mode === "text") setSettingsOpen(true);
+                  }}
+                >
+                  {label}
+                </button>
+              ))}
+              <button
+                aria-expanded={settingsOpen}
+                aria-controls="board-style-settings"
+                onClick={() => setSettingsOpen(!settingsOpen)}
+              >
+                Pen & text settings
+              </button>
+              <button onClick={toggleFull}>
+                {full ? "Exit full screen" : "Full screen"}
+              </button>
+            </div>
+            <div className="drawing-toolbar board-advanced">
+              {[
                 "pencil",
                 "highlighter",
-                "eraser",
                 "rectangle",
                 "circle",
                 "line",
@@ -920,7 +1084,22 @@ export default function Whiteboard() {
                 </button>
               )}
             </div>
-            <div className="actions">
+            <div
+              id="board-style-settings"
+              className="actions board-style-settings"
+              hidden={!settingsOpen}
+            >
+              {selection?.text !== undefined && (
+                <label className="board-text-editor">
+                  Text content
+                  <textarea
+                    ref={textInput}
+                    aria-label="Text content"
+                    value={selection.text}
+                    onChange={(e) => editSelection({ text: e.target.value })}
+                  />
+                </label>
+              )}
               <label>
                 Color
                 <input
@@ -979,7 +1158,7 @@ export default function Whiteboard() {
                 />
               </label>
             </div>
-            <div className="actions">
+            <div className="actions board-advanced">
               {["rectangle", "circle", "line", "arrow", "polygon", "text"].map(
                 (t) => (
                   <button key={t} onClick={() => addObject(t)}>
@@ -1000,19 +1179,7 @@ export default function Whiteboard() {
                 />
               </label>
             </div>
-            <div className="actions">
-              <button
-                disabled={historyIndex === 0}
-                onClick={() => void undo(-1)}
-              >
-                Undo
-              </button>
-              <button
-                disabled={historyIndex >= historyLength - 1}
-                onClick={() => void undo(1)}
-              >
-                Redo
-              </button>
+            <div className="actions board-advanced">
               <button
                 onClick={() => {
                   const c = canvas.current;
@@ -1082,19 +1249,35 @@ export default function Whiteboard() {
               <label className="check">
                 <input
                   type="checkbox"
-                  checked={grid}
-                  onChange={(e) => setGrid(e.target.checked)}
-                />
-                Grid
-              </label>
-              <label className="check">
-                <input
-                  type="checkbox"
                   checked={snap}
                   onChange={(e) => setSnap(e.target.checked)}
                 />
                 Snap to grid
               </label>
+            </div>
+            <div className="board-viewbar">
+              <label>
+                Background
+                <select
+                  aria-label="Whiteboard background"
+                  value={grid ? "grid" : "white"}
+                  onChange={(e) => {
+                    const value = e.target.value === "grid";
+                    gridRef.current = value;
+                    setGrid(value);
+                    if (canvas.current)
+                      canvas.current.backgroundColor = "#ffffff";
+                    snapshot(false);
+                  }}
+                >
+                  <option value="white">Pure white</option>
+                  <option value="grid">White with grids</option>
+                </select>
+              </label>
+              <span>
+                {Math.round(zoom * 100)}% · One finger draws. Two fingers grab &
+                zoom.
+              </span>
             </div>
             <div
               ref={host}
@@ -1108,15 +1291,15 @@ export default function Whiteboard() {
                 void addImages(Array.from(e.dataTransfer.files));
               }}
             />
-            <p className="subtle">
+            <p className="subtle board-help">
               {count} objects · {Math.round(zoom * 100)}% zoom · Space/Alt-drag
-              or Pan to move the infinite canvas. Wheel to zoom. Shift-click to
+              or Grab to move the infinite canvas. Wheel to zoom. Shift-click to
               multi-select. Drag handles to resize/rotate. Polygon: click
               points, then Enter/double-click. Eraser removes whole
               objects/strokes. Ctrl/⌘+Z undo; Shift+Ctrl/⌘+Z redo.
             </p>
             {selection && (
-              <div className="selection-properties">
+              <div className="selection-properties board-advanced">
                 <h3>Selected {selection.type}</h3>
                 <div className="form-row">
                   {["left", "top", "width", "height", "angle"].map((key) => (
@@ -1152,7 +1335,7 @@ export default function Whiteboard() {
                 </div>
               </div>
             )}
-            <div className="actions">
+            <div className="actions board-advanced">
               <button onClick={() => void exportBoard("png")}>
                 Export PNG
               </button>
@@ -1188,7 +1371,9 @@ export default function Whiteboard() {
           </fieldset>
         </>
       )}
-      <p role="status">{status}</p>
+      <p role="status" className="board-save-status">
+        {status}
+      </p>
     </section>
   );
 }

@@ -20,6 +20,15 @@ import {
 } from "lucide-react";
 export const tools = [
   {
+    id: "voice-record",
+    name: "Voice Record",
+    description:
+      "Record a thought. Keep your audio and waveforms on this device.",
+    icon: Mic,
+    color: "rose",
+    category: "Productivity",
+  },
+  {
     id: "web-shortcut",
     name: "Web Shortcut",
     description: "Save, organize and pin your favorite websites.",
