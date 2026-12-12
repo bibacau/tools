@@ -118,8 +118,17 @@ test("open tools, encrypted Notes, offline reload, reconnect and encrypted confl
     })
     .toBeTruthy();
   const saved = await (await context.request.get("/api/records")).json();
-  let note:any;
-  for(const row of saved.filter((x:any)=>x.data.type==='note')){try{if((await decrypt(page,row.data)).body.includes('Edited without server')){note=row;break;}}catch{}}
+  let note: any;
+  for (const row of saved.filter((x: any) => x.data.type === "note")) {
+    try {
+      if (
+        (await decrypt(page, row.data)).body.includes("Edited without server")
+      ) {
+        note = row;
+        break;
+      }
+    } catch {}
+  }
   expect(note).toBeTruthy();
   expect(
     (
@@ -225,4 +234,22 @@ test("existing tools, wheel persistence and offline graph", async ({
     page.getByRole("button", { name: "Start recording" }),
   ).toBeDisabled();
   await context.setOffline(false);
+});
+test("Notes remembers the selected older note after locking and restarting", async ({
+  page,
+}) => {
+  await page.goto("/notes");
+  await unlock(page);
+  for (const name of ["First", "Second", "Newest"]) {
+    await page.getByRole("button", { name: "New note" }).click();
+    await page.getByLabel("Note title", { exact: true }).fill(name);
+  }
+  await page.locator(".note-link").filter({ hasText: "Second" }).click();
+  await page.getByRole("button", { name: "Lock Notes", exact: true }).click();
+  await page.reload();
+  await expect(page.getByText("Second", { exact: true })).toHaveCount(0);
+  await unlock(page);
+  await expect(page.getByLabel("Note title", { exact: true })).toHaveValue(
+    "Second",
+  );
 });

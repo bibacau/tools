@@ -164,37 +164,35 @@ test("selecting existing colored text preserves its fill and font until explicit
   page,
 }) => {
   await page.goto("/whiteboard");
-  await page
-    .getByLabel("Import project", { exact: true })
-    .setInputFiles({
-      name: "existing.json",
-      mimeType: "application/json",
-      buffer: Buffer.from(
-        JSON.stringify({
-          format: "personal-os-whiteboard",
-          version: 1,
-          name: "Existing colors",
-          content: {
-            canvas: {
-              version: "6.0.0",
-              objects: [
-                {
-                  type: "Textbox",
-                  text: "Keep red",
-                  left: 30,
-                  top: 30,
-                  width: 180,
-                  fontSize: 24,
-                  fontFamily: "Georgia",
-                  fill: "#b80000",
-                },
-              ],
-            },
-            viewport: [1, 0, 0, 1, 0, 0],
+  await page.getByLabel("Import project", { exact: true }).setInputFiles({
+    name: "existing.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(
+      JSON.stringify({
+        format: "personal-os-whiteboard",
+        version: 1,
+        name: "Existing colors",
+        content: {
+          canvas: {
+            version: "6.0.0",
+            objects: [
+              {
+                type: "Textbox",
+                text: "Keep red",
+                left: 30,
+                top: 30,
+                width: 180,
+                fontSize: 24,
+                fontFamily: "Georgia",
+                fill: "#b80000",
+              },
+            ],
           },
-        }),
-      ),
-    });
+          viewport: [1, 0, 0, 1, 0, 0],
+        },
+      }),
+    ),
+  });
   const canvas = page.locator("canvas.upper-canvas");
   await canvas.click({ position: { x: 65, y: 45 } });
   await page.getByRole("button", { name: "Export", exact: true }).click(); // exporting must not replace existing ink
@@ -207,4 +205,44 @@ test("selecting existing colored text preserves its fill and font until explicit
   );
   expect(result.content.canvas.objects[0].fill).toBe("#b80000");
   expect(result.content.canvas.objects[0].fontFamily).toBe("Georgia");
+});
+test("whiteboard lock lets a swipe scroll the page and protects pen strokes", async ({
+  page,
+  context,
+}) => {
+  await page.goto("/whiteboard");
+  const click = (name: string) =>
+    page.getByRole("button", { name, exact: true }).click();
+  await click("New whiteboard");
+  await click("Pen");
+  await click("Lock whiteboard");
+  const session = await context.newCDPSession(page);
+  const swipe = async () => {
+    await session.send("Input.dispatchTouchEvent", {
+      type: "touchStart",
+      touchPoints: [{ x: 120, y: 540 }],
+    });
+    for (let y = 520; y >= 400; y -= 20)
+      await session.send("Input.dispatchTouchEvent", {
+        type: "touchMove",
+        touchPoints: [{ x: 120, y }],
+      });
+    await session.send("Input.dispatchTouchEvent", {
+      type: "touchEnd",
+      touchPoints: [],
+    });
+  };
+  const board = page.locator(".board-canvas-host");
+  await board.evaluate((el) => el.scrollIntoView({ block: "center" }));
+  const y = (await board.boundingBox())!.y;
+  await swipe();
+  await expect
+    .poll(async () => (await board.boundingBox())!.y)
+    .toBeLessThan(y - 25);
+  await click("Full screen");
+  await swipe();
+  await expect(page.locator(".board-help")).toContainText("0 objects");
+  await click("Unlock whiteboard");
+  await swipe();
+  await expect(page.locator(".board-help")).toContainText("1 objects");
 });

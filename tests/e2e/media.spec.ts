@@ -179,7 +179,7 @@ test("URL restore, invalid input, cozy forest and mobile layout", async ({
 test("background remover handles real model loading failure without uploading the image", async ({
   page,
 }) => {
-  await login(page);
+  // Use local preferences so another scenario’s synced settings cannot replace the opt-in.
   await page.goto("/settings");
   await page.getByLabel("Allow optional internet features").check();
   // A full navigation destroys the page; wait for the actual IndexedDB commit, not a timing delay.

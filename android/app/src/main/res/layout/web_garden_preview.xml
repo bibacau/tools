@@ -1,33 +1,33 @@
 <LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:padding="8dp" android:background="@drawable/web_garden_paper">
   <LinearLayout android:layout_width="match_parent" android:layout_height="26dp" android:gravity="center_vertical">
-    <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="✿ Little web garden" android:fontFamily="serif" android:textStyle="bold" android:textColor="#263E35" android:textSize="16sp" />
-    <ImageView android:layout_width="38dp" android:layout_height="28dp" android:src="@drawable/web_garden_snail" android:scaleType="fitCenter" android:contentDescription="" />
+    <TextView android:layout_width="0dp" android:layout_weight="1" android:layout_height="wrap_content" android:text="☁ Little web garden" android:fontFamily="serif" android:textStyle="bold" android:textColor="#263E35" android:textSize="16sp" />
+    <ImageView android:layout_width="38dp" android:layout_height="28dp" android:src="@drawable/meadow_sun" android:scaleType="fitCenter" android:contentDescription="" />
   </LinearLayout>
   <LinearLayout android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:orientation="horizontal">
-    <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:gravity="center" android:orientation="vertical" android:layout_margin="2dp" android:background="@drawable/garden_tile">
-      <TextView android:layout_width="28dp" android:layout_height="28dp" android:gravity="center" android:background="@drawable/web_garden_preview_bubble" android:text="▶" android:textSize="20sp" android:textColor="#263E35" />
+    <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:gravity="center" android:orientation="vertical" android:layout_margin="2dp" android:background="@drawable/tile_rose">
+      <ImageView android:layout_width="28dp" android:layout_height="28dp" android:src="@drawable/shortcut_play" android:contentDescription=""/>
       <TextView android:layout_width="match_parent" android:layout_height="18dp" android:gravity="center" android:text="Video" android:textSize="9sp" android:textColor="#263E35" />
     </LinearLayout>
-    <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:gravity="center" android:orientation="vertical" android:layout_margin="2dp" android:background="@drawable/garden_tile">
-      <TextView android:layout_width="28dp" android:layout_height="28dp" android:gravity="center" android:background="@drawable/web_garden_preview_bubble" android:text="♪" android:textSize="20sp" android:textColor="#263E35" />
+    <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:gravity="center" android:orientation="vertical" android:layout_margin="2dp" android:background="@drawable/tile_mint">
+      <ImageView android:layout_width="28dp" android:layout_height="28dp" android:src="@drawable/shortcut_music" android:contentDescription=""/>
       <TextView android:layout_width="match_parent" android:layout_height="18dp" android:gravity="center" android:text="Music" android:textSize="9sp" android:textColor="#263E35" />
     </LinearLayout>
-    <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:gravity="center" android:orientation="vertical" android:layout_margin="2dp" android:background="@drawable/garden_tile">
-      <TextView android:layout_width="28dp" android:layout_height="28dp" android:gravity="center" android:background="@drawable/web_garden_preview_bubble" android:text="B" android:textSize="20sp" android:textColor="#263E35" />
+    <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:gravity="center" android:orientation="vertical" android:layout_margin="2dp" android:background="@drawable/tile_sun">
+      <ImageView android:layout_width="28dp" android:layout_height="28dp" android:src="@drawable/shortcut_book" android:contentDescription=""/>
       <TextView android:layout_width="match_parent" android:layout_height="18dp" android:gravity="center" android:text="Read" android:textSize="9sp" android:textColor="#263E35" />
     </LinearLayout>
-    <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:gravity="center" android:orientation="vertical" android:layout_margin="2dp" android:background="@drawable/garden_tile">
-      <TextView android:layout_width="28dp" android:layout_height="28dp" android:gravity="center" android:background="@drawable/web_garden_preview_bubble" android:text="✦" android:textSize="20sp" android:textColor="#263E35" />
+    <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:gravity="center" android:orientation="vertical" android:layout_margin="2dp" android:background="@drawable/tile_lilac">
+      <ImageView android:layout_width="28dp" android:layout_height="28dp" android:src="@drawable/shortcut_globe" android:contentDescription=""/>
       <TextView android:layout_width="match_parent" android:layout_height="18dp" android:gravity="center" android:text="Learn" android:textSize="9sp" android:textColor="#263E35" />
     </LinearLayout>
-    <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:gravity="center" android:orientation="vertical" android:layout_margin="2dp" android:background="@drawable/garden_tile">
-      <TextView android:layout_width="28dp" android:layout_height="28dp" android:gravity="center" android:background="@drawable/web_garden_preview_bubble" android:text="✉" android:textSize="20sp" android:textColor="#263E35" />
+    <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:gravity="center" android:orientation="vertical" android:layout_margin="2dp" android:background="@drawable/tile_blue">
+      <ImageView android:layout_width="28dp" android:layout_height="28dp" android:src="@drawable/shortcut_mail" android:contentDescription=""/>
       <TextView android:layout_width="match_parent" android:layout_height="18dp" android:gravity="center" android:text="Mail" android:textSize="9sp" android:textColor="#263E35" />
     </LinearLayout>
-    <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:gravity="center" android:orientation="vertical" android:layout_margin="2dp" android:background="@drawable/garden_tile">
-      <TextView android:layout_width="28dp" android:layout_height="28dp" android:gravity="center" android:background="@drawable/web_garden_preview_bubble" android:text="⌖" android:textSize="20sp" android:textColor="#263E35" />
+    <LinearLayout android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:gravity="center" android:orientation="vertical" android:layout_margin="2dp" android:background="@drawable/tile_peach">
+      <ImageView android:layout_width="28dp" android:layout_height="28dp" android:src="@drawable/shortcut_map" android:contentDescription=""/>
       <TextView android:layout_width="match_parent" android:layout_height="18dp" android:gravity="center" android:text="Maps" android:textSize="9sp" android:textColor="#263E35" />
     </LinearLayout>
   </LinearLayout>
-  <TextView android:layout_width="match_parent" android:layout_height="10dp" android:text="✦  ·  ✿  ·  TOOLS  ·  ✿  ·  ✦" android:textSize="7sp" android:textColor="#365D42" />
+  <TextView android:layout_width="match_parent" android:layout_height="10dp" android:text="✿      ✿              ✿      ✿" android:textSize="7sp" android:textColor="#365D42" />
 </LinearLayout>

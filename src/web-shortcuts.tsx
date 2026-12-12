@@ -1,5 +1,7 @@
 import WebWidgetSettings, { BubbleGarden } from "./web-widget-settings";
-import { widgetSettings, websiteIcon, webIcons } from "./web-widget";
+import { widgetSettings, websiteIcon } from "./web-widget";
+import { bubbleIcons } from "./shortcut-symbols";
+import groups from "./shortcut-symbols.json";
 import { useState } from "react";
 import * as store from "./store";
 import { nativeApp } from "./platform";
@@ -130,16 +132,41 @@ export default function WebShortcuts() {
             />
             Show on home screen
           </label>
-          <label>
-            Bubble icon
-            <select value={icon} onChange={(e) => setIcon(e.target.value)}>
-              {webIcons.map((key) => (
-                <option key={key} value={key}>
-                  {key === "auto" ? "Choose from website address" : key}
-                </option>
-              ))}
-            </select>
-          </label>
+          <details className="symbol-picker">
+            <summary>
+              Website symbol · {icon === "auto" ? "Automatic" : icon}
+            </summary>
+            <button
+              type="button"
+              aria-pressed={icon === "auto"}
+              onClick={() => setIcon("auto")}
+            >
+              Choose from website address
+            </button>
+            {Object.entries(groups).map(([category, items]) => (
+              <section key={category}>
+                <h3>{category}</h3>
+                <div>
+                  {Object.keys(items).map((key) => {
+                    const Icon = bubbleIcons[key as keyof typeof bubbleIcons];
+                    return (
+                      <button
+                        type="button"
+                        key={key}
+                        title={key}
+                        aria-label={"Use " + key + " symbol"}
+                        aria-pressed={key === icon}
+                        onClick={() => setIcon(key)}
+                      >
+                        <Icon size={23} />
+                        <small>{key}</small>
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+            ))}
+          </details>
           <label className="check">
             <input
               type="checkbox"

@@ -1,0 +1,8 @@
+{
+  "Web & messages": {"globe":"Globe","chat":"MessageCircle","mail":"Mail","phone":"Phone","send":"Send","users":"Users","search":"Search","link":"Link"},
+  "Entertainment": {"play":"Play","music":"Music","film":"Film","camera":"Camera","photo":"Image","radio":"Radio","games":"Gamepad2","headphones":"Headphones"},
+  "Study & work": {"book":"BookOpen","code":"Code2","school":"GraduationCap","news":"Newspaper","calendar":"Calendar","folder":"Folder","pen":"Pencil","cloud":"Cloud"},
+  "Daily life": {"map":"Map","home":"House","cart":"ShoppingCart","bag":"ShoppingBag","wallet":"Wallet","coffee":"Coffee","food":"Pizza","gift":"Gift"},
+  "Outdoors": {"plane":"Plane","car":"Car","bike":"Bike","sun":"Sun","moon":"Moon","tree":"TreePine","flower":"Flower2","mountain":"Mountain"},
+  "Favorites": {"heart":"Heart","star":"Star","sparkles":"Sparkles","cat":"Cat","dog":"Dog","cherry":"Cherry","crown":"Crown","smile":"Smile"}
+}

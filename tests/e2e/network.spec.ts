@@ -184,6 +184,8 @@ test("catalog search and favorites include network tools; address facts and map 
   await expect(
     page.getByRole("button", { name: /IP Explorer Find my IP/ }),
   ).toBeVisible();
+  // Navigate after installation so the first map load is controlled even if activation races navigation.
+  await page.evaluate(async () => { await navigator.serviceWorker.ready; });
   await page.goto("/ip");
   await page.waitForFunction(() => navigator.serviceWorker.controller !== null);
   await expect(page.locator(".network-land").first()).toBeVisible();

@@ -1,15 +1,6 @@
 import { useState } from "react";
-import {
-  Globe,
-  Play,
-  Music,
-  BookOpen,
-  Mail,
-  Map,
-  Code2,
-  Heart,
-  MessageCircle,
-} from "lucide-react";
+import { bubbleIcons } from "./shortcut-symbols";
+import { fitRows } from "./web-widget-core";
 import * as store from "./store";
 import { nativeApp } from "./platform";
 import { PersonalOS } from "./native";
@@ -21,17 +12,6 @@ import {
   widgetSyncError,
 } from "./web-widget";
 import { openWebsite } from "./web-shortcuts";
-export const bubbleIcons: Record<string, any> = {
-  play: Play,
-  music: Music,
-  book: BookOpen,
-  mail: Mail,
-  map: Map,
-  code: Code2,
-  heart: Heart,
-  chat: MessageCircle,
-  globe: Globe,
-};
 export function BubbleGarden({
   links,
   title,
@@ -52,6 +32,11 @@ export function BubbleGarden({
   previewHeight?: number;
 }) {
   const [error, setError] = useState("");
+  const sizes = previewWidth
+    ? fitRows(previewWidth, previewHeight!, columns, rows, links.length)
+    : Array.from({ length: rows }, (_, i) =>
+        Math.min(columns, links.length - i * columns),
+      );
   return (
     <div
       className={"bubble-garden bubble-theme-" + theme}
@@ -59,7 +44,7 @@ export function BubbleGarden({
         {
           "--bubble-columns": columns,
           width: previewWidth,
-          minHeight: previewHeight,
+          height: previewHeight,
         } as any
       }
     >
@@ -68,29 +53,56 @@ export function BubbleGarden({
       )}
       <div className="bubble-garden-heading">
         <span aria-hidden="true" className="garden-flower">
-          ✿
+          ☁
         </span>
         <strong>{title}</strong>
-        <img src="/widgets/snail.png" alt="" width="42" height="30" />
+        <svg viewBox="0 0 32 32" width="28" height="28" aria-hidden="true">
+          <circle cx="16" cy="16" r="11" fill="#ffd455" />
+          <path
+            d="M16 1v2 M16 29v2 M1 16h2 M29 16h2 M5 5l2 2 M25 25l2 2 M5 27l2 -2 M25 7l2 -2"
+            stroke="#ffbb28"
+            strokeWidth="2"
+            strokeLinecap="round"
+          />
+          <path
+            d="M10 14q1.5 -3 3 0 M19 14q1.5 -3 3 0 M13 18q3 4 6 0"
+            fill="none"
+            stroke="#193457"
+            strokeWidth="1.6"
+            strokeLinecap="round"
+          />
+        </svg>
       </div>
       <div className="bubble-garden-links">
-        {links.slice(0, columns * rows).map((link, i) => {
-          const Icon = bubbleIcons[link.icon] || Globe;
+        {sizes.map((size, row) => {
+          const start = sizes.slice(0, row).reduce((a, b) => a + b, 0);
           return (
-            <button
-              key={link.id}
-              className={"web-bubble bubble-" + (i % 6)}
-              aria-label={link.name}
-              title={link.url}
-              onClick={() =>
-                void openWebsite(link.url).catch((e) => setError(e.message))
-              }
-            >
-              <span>
-                <Icon size={22} aria-hidden="true" />
-              </span>
-              {labels && <small>{link.name}</small>}
-            </button>
+            <div key={row} className="meadow-row">
+              {links.slice(start, start + size).map((link, offset) => {
+                const i = start + offset;
+                const Icon =
+                  bubbleIcons[link.icon as keyof typeof bubbleIcons] ||
+                  bubbleIcons.globe;
+                return (
+                  <button
+                    key={link.id}
+                    className={"web-bubble bubble-" + (i % 6)}
+                    aria-label={link.name}
+                    title={link.url}
+                    onClick={() =>
+                      void openWebsite(link.url).catch((e) =>
+                        setError(e.message),
+                      )
+                    }
+                  >
+                    <span>
+                      <Icon size={22} aria-hidden="true" />
+                    </span>
+                    {labels && <small>{link.name}</small>}
+                  </button>
+                );
+              })}
+            </div>
           );
         })}
       </div>
@@ -100,7 +112,7 @@ export function BubbleGarden({
         </p>
       )}
       <div className="garden-foot">
-        <span aria-hidden="true">✦ · ✿ · TOOLS · ✿ · ✦</span>
+        <span aria-hidden="true">✿ ✿ ✿ ✿</span>
       </div>
       {error && <p role="alert">{error}</p>}
     </div>
@@ -114,7 +126,7 @@ export default function WebWidgetSettings() {
   const settings = widgetSettings(),
     [x, y] = size.split("x").map(Number),
     width = x === 2 ? 160 : x === 5 ? 400 : 300,
-    height = y === 3 ? 220 : 120,
+    height = y === 4 ? 310 : y === 3 ? 220 : 120,
     layout = widgetLayout(width, height, +settings.columns);
   const update = async (value: any) => {
     try {
@@ -149,10 +161,10 @@ export default function WebWidgetSettings() {
         <span className="subtle">Home-screen widget</span>
       </div>
       <p className="subtle">
-        Six bubbles across at the standard 2 rows × 4 columns size. Resizing
-        changes the number of bubbles. Larger widgets can show more rows. Up to
-        24 shortcuts use their saved order. Tap anywhere on a tile to open its
-        website. Tap the garden around the tiles to open Tools.
+        Up to six bubbles across at the standard 2 rows × 4 columns size.
+        Resizing changes the number of bubbles. Larger widgets can show more
+        rows. Up to 24 shortcuts use their saved order. Tap anywhere on a tile
+        to open its website. Tap the garden around the tiles to open Tools.
       </p>
       <div className="widget-preview-controls">
         <label>
@@ -161,11 +173,13 @@ export default function WebWidgetSettings() {
             <option value="4x2">2 rows × 4 columns</option>
             <option value="2x2">2 rows × 2 columns</option>
             <option value="4x3">3 rows × 4 columns</option>
+            <option value="4x4">4 rows × 4 columns</option>
             <option value="5x2">2 rows × 5 columns</option>
           </select>
         </label>
         <span>
-          {layout.columns} bubbles across · up to {layout.capacity} shortcuts
+          Up to {layout.columns} bubbles across · up to {layout.capacity}{" "}
+          shortcuts
         </span>
       </div>
       <div className="garden-viewport">
@@ -187,7 +201,7 @@ export default function WebWidgetSettings() {
             value={settings.theme}
             onChange={(e) => void update({ theme: e.target.value })}
           >
-            <option value="garden">Snail garden</option>
+            <option value="garden">Sky meadow</option>
             <option value="post">Coral postcard</option>
             <option value="night">Moon garden</option>
           </select>
@@ -201,13 +215,13 @@ export default function WebWidgetSettings() {
           />
         </label>
         <label>
-          Bubbles per row
+          Maximum bubbles per row
           <select
             value={settings.columns}
             onChange={(e) => void update({ columns: +e.target.value })}
           >
             <option value="0">Automatic with widget size</option>
-            {[3, 4, 5, 6, 7, 8].map((n) => (
+            {[2, 3, 4, 5, 6, 7, 8].map((n) => (
               <option key={n} value={n}>
                 {n}
               </option>

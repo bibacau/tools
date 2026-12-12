@@ -58,7 +58,7 @@ test("Web Garden customization, six-bubble preview, resizing, icon selection and
     );
     await garden.screenshot({ path: "test-results/garden-" + preset + ".png" });
     const tile = await garden.locator(".web-bubble").first().boundingBox();
-    expect(Math.abs(tile!.height - tile!.width)).toBeLessThan(2);
+    expect(Math.min(tile!.height, tile!.width)).toBeGreaterThan(35);
   }
   await page.screenshot({
     path: "test-results/web-garden-widget-mobile.png",
@@ -81,4 +81,31 @@ test("Web Garden customization, six-bubble preview, resizing, icon selection and
   ).toBe(true);
   await garden.locator(".garden-open").click({ position: { x: 20, y: 12 } });
   await expect(page).toHaveURL(/\/$/);
+});
+test("four shortcuts fill a large square, including a custom symbol after reload", async ({
+  page,
+}) => {
+  await page.goto("/web-shortcut");
+  await page.locator(".symbol-picker summary").click();
+  await page.getByRole("button", { name: "Use cat symbol" }).click();
+  for (const name of ["Pets", "Mail", "Read", "Music"]) {
+    await page
+      .getByLabel("Website", { exact: true })
+      .fill(name + ".example.com");
+    await page.getByLabel("Name", { exact: true }).fill(name);
+    await page
+      .getByRole("button", { name: "Add website", exact: true })
+      .click();
+  }
+  await page.reload();
+  await page.getByRole("button", { name: "Customize phone widget" }).click();
+  const preview = page.locator(".garden-viewport .bubble-garden");
+  await expect(preview.locator(".lucide-cat")).toHaveCount(1);
+  await preview.screenshot({ path: "test-results/meadow-wide.png" });
+  const initial = (await preview.locator("button svg").first().boundingBox())!;
+  await page.getByLabel("Preview size").selectOption("4x4");
+  await expect(preview.locator(".meadow-row")).toHaveCount(2);
+  const large = (await preview.locator("button svg").first().boundingBox())!;
+  expect(large.width).toBeGreaterThan(initial.width * 1.7);
+  await preview.screenshot({ path: "test-results/meadow-square.png" });
 });

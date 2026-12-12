@@ -72,9 +72,16 @@ function Import({
 }
 function Notes() {
   const rows = store.list("note"),
-    [id, setId] = useState(rows[0]?.id || ""),
+    [id, setId] = useState(() => {
+      const last = localStorage.getItem("tools-last-note");
+      return rows.find((r) => r.id === last)?.id || rows[0]?.id || "";
+    }),
     [search, setSearch] = useState(""),
     [sort, setSort] = useState("date");
+  useEffect(() => {
+    if (id) localStorage.setItem("tools-last-note", id);
+    else localStorage.removeItem("tools-last-note");
+  }, [id]);
   const n = store.get(id);
   const edit = (v: any) => void store.put(id, { ...n, ...v });
   const editor = useRef<HTMLDivElement>(null);
@@ -181,7 +188,7 @@ function Notes() {
               onClick={() => {
                 if (confirm("Delete this note?")) {
                   void store.remove(id);
-                  setId("");
+                  setId(rows.find((r) => r.id !== id)?.id || "");
                 }
               }}
             >

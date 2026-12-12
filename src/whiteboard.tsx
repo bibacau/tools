@@ -1,4 +1,6 @@
 import {
+  Lock,
+  Unlock,
   Undo2,
   Redo2,
   MousePointer2,
@@ -59,7 +61,9 @@ export default function Whiteboard() {
       return rows.find((r) => r.id === last)?.id || rows[0]?.id || "";
     }),
     [name, setName] = useState(""),
-    [tool, setTool] = useState("select"),
+    [chosenTool, setTool] = useState("select"),
+    [locked, setLocked] = useState(false),
+    tool = locked ? "grab" : chosenTool,
     [color, setColor] = useState("#263e35"),
     [opacity, setOpacity] = useState(1),
     [stroke, setStroke] = useState(3),
@@ -80,6 +84,8 @@ export default function Whiteboard() {
   useEffect(() => {
     if (id) localStorage.setItem("personal-os-last-whiteboard", id);
   }, [id]);
+  const lockRef = useRef(false);
+  lockRef.current = locked;
   const textInput = useRef<HTMLTextAreaElement>(null);
   const root = useRef<HTMLElement>(null);
   const gridRef = useRef(grid);
@@ -510,6 +516,11 @@ export default function Whiteboard() {
       const e = event.e as WheelEvent;
       e.preventDefault();
       e.stopPropagation();
+      if (lockRef.current) {
+        c.relativePan(new f.Point(-e.deltaX, -e.deltaY));
+        snapshot(false);
+        return;
+      }
       const next = Math.min(
         10,
         Math.max(0.1, c.getZoom() * Math.pow(0.999, e.deltaY)),
@@ -518,6 +529,7 @@ export default function Whiteboard() {
       snapshot(false);
     });
     const key = (e: KeyboardEvent) => {
+      if (lockRef.current) return;
       const target = e.target as HTMLElement;
       if (
         ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) ||
@@ -597,6 +609,7 @@ export default function Whiteboard() {
     });
     observer.observe(host.current);
     const paste = (e: ClipboardEvent) => {
+      if (lockRef.current) return;
       if (
         (e.target as HTMLElement)?.closest(
           "input,textarea,[contenteditable=true]",
@@ -985,7 +998,7 @@ export default function Whiteboard() {
           Duplicate
         </button>
         <button
-          disabled={!id}
+          disabled={!id || locked}
           onClick={() => {
             if (confirm("Delete this whiteboard?")) {
               if (active.current) active.current.dirty = false;
@@ -1039,6 +1052,7 @@ export default function Whiteboard() {
           <label className="board-name">
             Whiteboard name
             <input
+              readOnly={locked}
               value={name}
               onChange={(e) => {
                 setName(e.target.value);
@@ -1065,6 +1079,7 @@ export default function Whiteboard() {
               ].map(([key, label, Icon]: any) => (
                 <button
                   key={key}
+                  disabled={locked && key !== "export"}
                   aria-expanded={panel === key}
                   onClick={() => {
                     setSettingsOpen(false);
@@ -1082,56 +1097,76 @@ export default function Whiteboard() {
               role="toolbar"
               aria-label="Whiteboard tools"
             >
-              <div className="board-tool-family history-tools">
-                <BoardButton
-                  label="Undo"
-                  icon={Undo2}
-                  disabled={historyIndex === 0}
-                  onClick={() => void undo(-1)}
-                />
-                <BoardButton
-                  label="Redo"
-                  icon={Redo2}
-                  disabled={historyIndex >= historyLength - 1}
-                  onClick={() => void undo(1)}
-                />
-              </div>
-              <div className="board-tool-family ink-tools">
-                {[
-                  ["select", "Select", MousePointer2],
-                  ["pen", "Pen", PenLine],
-                  ["grab", "Grab", Hand],
-                  ["eraser", "Eraser", Eraser],
-                  ["text", "Text", Type],
-                ]
-                  .filter(([mode]) => !full || mode !== "select")
-                  .map(([mode, label, Icon]: any) => (
+              {!locked && (
+                <>
+                  <div className="board-tool-family history-tools">
                     <BoardButton
-                      key={mode}
-                      label={label}
-                      icon={Icon}
-                      aria-pressed={tool === mode}
-                      className={tool === mode ? "active" : ""}
+                      label="Undo"
+                      icon={Undo2}
+                      disabled={historyIndex === 0}
+                      onClick={() => void undo(-1)}
+                    />
+                    <BoardButton
+                      label="Redo"
+                      icon={Redo2}
+                      disabled={historyIndex >= historyLength - 1}
+                      onClick={() => void undo(1)}
+                    />
+                  </div>
+                  <div className="board-tool-family ink-tools">
+                    {[
+                      ["select", "Select", MousePointer2],
+                      ["pen", "Pen", PenLine],
+                      ["grab", "Grab", Hand],
+                      ["eraser", "Eraser", Eraser],
+                      ["text", "Text", Type],
+                    ]
+                      .filter(([mode]) => !full || mode !== "select")
+                      .map(([mode, label, Icon]: any) => (
+                        <BoardButton
+                          key={mode}
+                          label={label}
+                          icon={Icon}
+                          aria-pressed={tool === mode}
+                          className={tool === mode ? "active" : ""}
+                          onClick={() => {
+                            canvas.current?.discardActiveObject();
+                            setTool(mode);
+                            setPanel(null);
+                            if (mode === "text") setSettingsOpen(false);
+                          }}
+                        />
+                      ))}
+                    <BoardButton
+                      label="Pen & text settings"
+                      icon={SlidersHorizontal}
+                      aria-expanded={settingsOpen}
+                      aria-controls="board-style-settings"
                       onClick={() => {
-                        canvas.current?.discardActiveObject();
-                        setTool(mode);
                         setPanel(null);
-                        if (mode === "text") setSettingsOpen(false);
+                        setSettingsOpen(!settingsOpen);
                       }}
                     />
-                  ))}
+                  </div>
+                </>
+              )}
+              <div className="board-tool-family view-tools">
                 <BoardButton
-                  label="Pen & text settings"
-                  icon={SlidersHorizontal}
-                  aria-expanded={settingsOpen}
-                  aria-controls="board-style-settings"
+                  label={locked ? "Unlock whiteboard" : "Lock whiteboard"}
+                  icon={locked ? Lock : Unlock}
+                  aria-pressed={locked}
+                  className={locked ? "active" : ""}
                   onClick={() => {
+                    const c = canvas.current;
+                    const current = c?.getActiveObject();
+                    if (current instanceof f.IText && current.isEditing)
+                      current.exitEditing();
+                    c?.discardActiveObject();
                     setPanel(null);
-                    setSettingsOpen(!settingsOpen);
+                    setSettingsOpen(false);
+                    setLocked(!locked);
                   }}
                 />
-              </div>
-              <div className="board-tool-family view-tools">
                 <BoardButton
                   label={full ? "Exit full screen" : "Full screen"}
                   icon={full ? Minimize2 : Maximize2}
@@ -1572,14 +1607,18 @@ export default function Whiteboard() {
             )}
             <div
               ref={host}
-              className={"board-canvas-host " + (grid ? "board-grid" : "")}
+              className={
+                "board-canvas-host " +
+                (locked && !full ? "scroll-locked " : "") +
+                (grid ? "board-grid" : "")
+              }
               role="application"
               aria-label="Interactive whiteboard canvas"
               tabIndex={0}
               onDragOver={(e) => e.preventDefault()}
               onDrop={(e) => {
                 e.preventDefault();
-                void addImages(Array.from(e.dataTransfer.files));
+                if (!locked) void addImages(Array.from(e.dataTransfer.files));
               }}
             />
             <div className="board-zoom-badge" title="Zoom level">
@@ -1590,11 +1629,12 @@ export default function Whiteboard() {
                 {count} objects · {Math.round(zoom * 100)}% zoom · Controls
               </summary>
               <p>
-                One finger draws with Pen. Two fingers grab and zoom.
-                Space/Alt-drag or Grab moves the canvas. Shift-click to select
-                several objects. Polygon: click points, then Enter/double-click.
-                Eraser removes whole strokes/objects. Ctrl/⌘+Z undo;
-                Shift+Ctrl/⌘+Z redo.
+                Lock to scroll without drawing. In full screen, drag to move the
+                locked board. One finger draws with Pen. Two fingers grab and
+                zoom. Space/Alt-drag or Grab moves the canvas. Shift-click to
+                select several objects. Polygon: click points, then
+                Enter/double-click. Eraser removes whole strokes/objects.
+                Ctrl/⌘+Z undo; Shift+Ctrl/⌘+Z redo.
               </p>
             </details>
           </fieldset>

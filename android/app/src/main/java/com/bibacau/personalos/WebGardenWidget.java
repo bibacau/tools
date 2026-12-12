@@ -26,6 +26,25 @@ public class WebGardenWidget extends AppWidgetProvider {
     return new int[] { columns, rows };
   }
 
+  // Maximize the shorter side of each visible tile, respecting the user's row limit.
+  static int[] fit(int width, int height, int preferred, int count) {
+    int[] limits = layout(width, height, preferred);
+    int shown = Math.min(count, limits[0] * limits[1]);
+    int available = height - (height < 110 ? 8 : 28) - (height >= 85 ? 26 : 0);
+    int best = 0,
+      rows = 1;
+    for (int r = 1; r <= Math.min(limits[1], shown); r++) {
+      int cols = (shown + r - 1) / r;
+      if (cols > limits[0]) continue;
+      int side = Math.min((width - 16) / cols, available / r);
+      if (side > best) {
+        best = side;
+        rows = r;
+      }
+    }
+    return new int[] { shown, rows };
+  }
+
   static boolean safeUrl(String value) {
     try {
       java.net.URI uri = new java.net.URI(value);
@@ -152,7 +171,12 @@ public class WebGardenWidget extends AppWidgetProvider {
   ) throws Exception {
     JSONObject settings = new JSONObject(prefs(c).getString("settings", "{}"));
     JSONArray links = new JSONArray(prefs(c).getString("links", "[]"));
-    int[] dimensions = layout(width, height, settings.optInt("columns", 0));
+    int[] dimensions = fit(
+      width,
+      height,
+      settings.optInt("columns", 0),
+      links.length()
+    );
     boolean night = "night".equals(settings.optString("theme")),
       post = "post".equals(settings.optString("theme"));
     int ink = Color.parseColor(
@@ -193,19 +217,18 @@ public class WebGardenWidget extends AppWidgetProvider {
       )
     );
     root.setContentDescription(R.id.garden_root, "Open Tools");
-    int padding = height < 110 ? 4 : 8;
-    int available =
-      height - 2 * padding - (height >= 110 ? 12 : 0) - (height >= 85 ? 26 : 0);
-    int cellWidth = (width - 2 * padding) / dimensions[0];
-    int rowCount = Math.min(
-      dimensions[1],
-      Math.max(1, (links.length() + dimensions[0] - 1) / dimensions[0])
+    int gap = Math.max(
+      1,
+      Math.round(2 * c.getResources().getDisplayMetrics().density)
     );
-    int cellHeight = available / rowCount;
-    int side = Math.min(84, Math.min(cellWidth, cellHeight) - 4);
-    float density = c.getResources().getDisplayMetrics().density;
-    int x = Math.round(Math.max(2, (cellWidth - side) / 2f) * density);
-    int y = Math.round(Math.max(2, (cellHeight - side) / 2f) * density);
+    int[] colors = {
+      R.drawable.tile_rose,
+      R.drawable.tile_mint,
+      R.drawable.tile_sun,
+      R.drawable.tile_lilac,
+      R.drawable.tile_blue,
+      R.drawable.tile_peach,
+    };
     root.setViewVisibility(
       R.id.garden_footer,
       height < 110 ? android.view.View.GONE : android.view.View.VISIBLE
@@ -220,43 +243,37 @@ public class WebGardenWidget extends AppWidgetProvider {
     }
     root.removeAllViews(R.id.garden_rows);
     int shown = 0;
-    for (int row = 0; row < dimensions[1]; row++) {
+    for (int row = 0; row < dimensions[1] && shown < dimensions[0]; row++) {
       RemoteViews line = new RemoteViews(
         c.getPackageName(),
         R.layout.web_garden_row
       );
-      for (int col = 0; col < dimensions[0]; col++) {
-        int index = row * dimensions[0] + col;
-        if (index >= links.length()) {
-          // Preserve the same column widths in a partial final row.
-          RemoteViews space = new RemoteViews(
-            c.getPackageName(),
-            R.layout.web_garden_space
-          );
-          line.addView(R.id.garden_row, space);
-          continue;
-        }
+      int columns =
+        (dimensions[0] - shown + dimensions[1] - row - 1) /
+        (dimensions[1] - row);
+      for (int col = 0; col < columns; col++) {
+        int index = shown;
         JSONObject link = links.optJSONObject(index);
         if (link == null || !safeUrl(link.optString("url"))) continue;
         RemoteViews bubble = new RemoteViews(
           c.getPackageName(),
           R.layout.web_garden_bubble
         );
-        bubble.setViewPadding(R.id.garden_cell, x, y, x, y);
+        bubble.setViewPadding(R.id.garden_cell, gap, gap, gap, gap);
         bubble.setInt(
           R.id.garden_bubble_root,
           "setBackgroundResource",
-          night ? R.drawable.garden_tile_night : R.drawable.garden_tile
+          colors[index % colors.length]
         );
-        bubble.setImageViewBitmap(
+        bubble.setImageViewResource(
           R.id.garden_bubble_icon,
-          icon(link.optString("icon"), index)
+          ShortcutSymbols.icon(link.optString("icon"))
         );
         bubble.setTextViewText(
           R.id.garden_bubble_label,
           link.optString("name")
         );
-        bubble.setTextColor(R.id.garden_bubble_label, ink);
+        bubble.setTextColor(R.id.garden_bubble_label, 0xff193457);
         bubble.setViewVisibility(
           R.id.garden_bubble_label,
           settings.optBoolean("labels", true)
@@ -267,9 +284,17 @@ public class WebGardenWidget extends AppWidgetProvider {
           R.id.garden_bubble_root,
           link.optString("name")
         );
-        Intent target = new Intent(c, WebShortcutActivity.class)
-          .setData(android.net.Uri.parse(link.optString("url")))
+        Intent target = new Intent(
+          Intent.ACTION_VIEW,
+          android.net.Uri.parse(link.getString("url"))
+        )
+          .addCategory(Intent.CATEGORY_BROWSABLE)
           .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+        if (
+          new Intent(target)
+            .setPackage("com.android.chrome")
+            .resolveActivity(c.getPackageManager()) != null
+        ) target.setPackage("com.android.chrome");
         bubble.setOnClickPendingIntent(
           R.id.garden_bubble_root,
           PendingIntent.getActivity(
@@ -282,7 +307,7 @@ public class WebGardenWidget extends AppWidgetProvider {
         line.addView(R.id.garden_row, bubble);
         shown++;
       }
-      if (shown > row * dimensions[0]) root.addView(R.id.garden_rows, line);
+      root.addView(R.id.garden_rows, line);
     }
     root.setViewVisibility(
       R.id.garden_empty,
@@ -297,71 +322,5 @@ public class WebGardenWidget extends AppWidgetProvider {
     } catch (Exception ignored) {
       /* Invalid persisted configuration never opens an unsafe URL. */
     }
-  }
-
-  static Bitmap icon(String kind, int index) {
-    int size = 128;
-    Bitmap result = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888);
-    Canvas canvas = new Canvas(result);
-    Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-    int[] colors = {
-      0xff87deb5, 0xffff9f87, 0xffffd358, 0xff90cef7, 0xffceaff8, 0xffffafd0,
-    };
-    p.setColor(colors[index % colors.length]);
-    canvas.drawCircle(64, 64, 61, p);
-    p.setColor(0xaaffffff);
-    canvas.drawCircle(34, 28, 7, p);
-    canvas.drawCircle(23, 42, 3, p);
-    p.setColor(0xff263e35);
-    p.setStrokeWidth(5);
-    p.setStrokeJoin(Paint.Join.ROUND);
-    p.setStrokeCap(Paint.Cap.ROUND);
-    p.setStyle(Paint.Style.STROKE);
-    if ("play".equals(kind)) {
-      Path path = new Path();
-      path.moveTo(52, 42);
-      path.lineTo(86, 64);
-      path.lineTo(52, 86);
-      path.close();
-      canvas.drawPath(path, p);
-    } else if ("mail".equals(kind)) {
-      canvas.drawRoundRect(34, 43, 94, 85, 5, 5, p);
-      canvas.drawLine(36, 46, 64, 68, p);
-      canvas.drawLine(64, 68, 92, 46, p);
-    } else if ("book".equals(kind)) {
-      canvas.drawRect(36, 39, 92, 89, p);
-      canvas.drawLine(64, 41, 64, 88, p);
-      canvas.drawLine(44, 52, 56, 52, p);
-      canvas.drawLine(72, 52, 84, 52, p);
-    } else if ("code".equals(kind)) {
-      canvas.drawLine(48, 45, 33, 64, p);
-      canvas.drawLine(33, 64, 48, 83, p);
-      canvas.drawLine(80, 45, 95, 64, p);
-      canvas.drawLine(95, 64, 80, 83, p);
-      canvas.drawLine(72, 38, 57, 90, p);
-    } else if ("music".equals(kind)) {
-      canvas.drawLine(59, 42, 59, 82, p);
-      canvas.drawLine(59, 42, 88, 35, p);
-      canvas.drawLine(88, 35, 88, 74, p);
-      p.setStyle(Paint.Style.FILL);
-      canvas.drawOval(41, 75, 59, 89, p);
-      canvas.drawOval(70, 67, 88, 81, p);
-    } else {
-      p.setStyle(Paint.Style.FILL);
-      p.setTextAlign(Paint.Align.CENTER);
-      p.setTypeface(Typeface.create("sans-serif", Typeface.BOLD));
-      p.setTextSize(58);
-      String glyph = "heart".equals(kind)
-        ? "♡"
-        : "map".equals(kind)
-          ? "⌖"
-          : "chat".equals(kind)
-            ? "…"
-            : "◎";
-      canvas.drawText(glyph, 64, 84, p);
-    }
-    Bitmap scaled = Bitmap.createScaledBitmap(result, 64, 64, true);
-    result.recycle();
-    return scaled;
   }
 }

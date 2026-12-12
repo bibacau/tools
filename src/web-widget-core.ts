@@ -1,3 +1,4 @@
+import groups from "./shortcut-symbols.json";
 import { normalizeWebsite } from "./web-utils";
 export const widgetDefaults = {
   theme: "garden",
@@ -15,18 +16,36 @@ export function widgetLayout(width: number, height: number, preferred = 0) {
   const rows = Math.max(1, Math.min(3, Math.floor((height - 36) / 72)));
   return { columns, rows, capacity: columns * rows };
 }
-export const webIcons = [
-  "auto",
-  "play",
-  "music",
-  "book",
-  "mail",
-  "map",
-  "code",
-  "heart",
-  "chat",
-  "globe",
-];
+export const webIcons = Object.values(groups).flatMap((group) =>
+  Object.keys(group),
+);
+export function fitRows(
+  width: number,
+  height: number,
+  columns: number,
+  rows: number,
+  count: number,
+) {
+  const shown = Math.min(count, columns * rows);
+  let best = 0,
+    used = 1;
+  for (let r = 1; r <= Math.min(rows, shown); r++) {
+    const cols = Math.ceil(shown / r);
+    if (cols > columns) continue;
+    const side = Math.min(
+      Math.floor((width - 16) / cols),
+      Math.floor((height - 54) / r),
+    );
+    if (side > best) {
+      best = side;
+      used = r;
+    }
+  }
+  return Array.from(
+    { length: used },
+    (_, i) => Math.floor(shown / used) + (i < shown % used ? 1 : 0),
+  );
+}
 export function websiteIcon(url: string, chosen = "auto") {
   if (chosen !== "auto" && webIcons.includes(chosen)) return chosen;
   const host = new URL(normalizeWebsite(url)).hostname;

@@ -55,6 +55,13 @@ public class WebGardenWidgetTest {
   }
 
   @Test
+  public void fourSitesGrowWithTheWidget() {
+    assertArrayEquals(new int[] { 4, 1 }, WebGardenWidget.fit(300, 120, 0, 4));
+    assertArrayEquals(new int[] { 4, 2 }, WebGardenWidget.fit(400, 380, 0, 4));
+    assertArrayEquals(new int[] { 4, 2 }, WebGardenWidget.fit(300, 220, 2, 4));
+  }
+
+  @Test
   public void onlyHttpLinksWithoutCredentialsCanOpen() {
     assertTrue(WebGardenWidget.safeUrl("https://youtube.com/"));
     assertTrue(WebGardenWidget.safeUrl("http://192.168.1.2:8002/"));
@@ -100,7 +107,7 @@ public class WebGardenWidgetTest {
   }
 
   @Test
-  public void largerWidgetRendersMoreRowsAndIconsAreBinderSafe() throws Exception {
+  public void largerWidgetRendersMoreRowsAndUsesLocalSymbols() throws Exception {
     WebGardenWidget.configure(c, links(24), new JSONObject());
     View view = WebGardenWidget.views(c, 2, size(400, 300)).apply(
       c,
@@ -112,11 +119,11 @@ public class WebGardenWidgetTest {
       8,
       ((LinearLayout) rows.getChildAt(i)).getChildCount()
     );
-    assertEquals(64, WebGardenWidget.icon("mail", 0).getWidth());
+    assertEquals(R.drawable.shortcut_mail, ShortcutSymbols.icon("mail"));
   }
 
   @Test
-  public void tapUsesExplicitPrivateActivityWithOriginalWebsite() throws Exception {
+  public void tapOpensBrowserDirectlyWithOriginalWebsite() throws Exception {
     WebGardenWidget.configure(c, links(1), new JSONObject());
     View view = WebGardenWidget.views(c, 3, size(300, 120)).apply(
       c,
@@ -130,15 +137,13 @@ public class WebGardenWidgetTest {
     button.findViewById(R.id.garden_bubble_root).performClick();
     Intent opened = Shadows.shadowOf((Application) c).getNextStartedActivity();
     assertNotNull(opened);
-    assertEquals(
-      WebShortcutActivity.class.getName(),
-      opened.getComponent().getClassName()
-    );
+    assertEquals(Intent.ACTION_VIEW, opened.getAction());
+    assertNull(opened.getComponent());
     assertEquals("https://example.com/0", opened.getDataString());
   }
 
   @Test
-  public void gapsAndUnusedCellsOpenToolsWhileLabelsAndIconsOpenTheWebsite() throws Exception {
+  public void gapsOpenToolsWhileLabelsAndIconsOpenTheWebsite() throws Exception {
     WebGardenWidget.configure(c, links(7), new JSONObject());
     View root = WebGardenWidget.views(c, 5, size(300, 220)).apply(
       c,
@@ -153,13 +158,10 @@ public class WebGardenWidgetTest {
     root.layout(0, 0, 300, 220);
     LinearLayout rows = root.findViewById(R.id.garden_rows);
     LinearLayout last = (LinearLayout) rows.getChildAt(1);
-    assertEquals(6, last.getChildCount());
+    assertEquals(3, last.getChildCount());
     View tile = last.findViewById(R.id.garden_bubble_root);
-    assertTrue(
-      tile.getWidth() > 32 && Math.abs(tile.getWidth() - tile.getHeight()) <= 2
-    );
+    assertTrue(tile.getWidth() > 85 && tile.getHeight() > 72);
     for (View target : new View[] {
-      last.getChildAt(2),
       last.getChildAt(0),
       root.findViewById(R.id.garden_title),
       tile.findViewById(R.id.garden_bubble_icon),
@@ -184,12 +186,15 @@ public class WebGardenWidgetTest {
       ).getNextStartedActivity();
       assertNotNull(opened);
       boolean site = target.getParent() == tile;
-      assertEquals(
-        (site ? WebShortcutActivity.class : MainActivity.class).getName(),
+      if (site) {
+        assertNull(opened.getComponent());
+        assertEquals(Intent.ACTION_VIEW, opened.getAction());
+      } else assertEquals(
+        MainActivity.class.getName(),
         opened.getComponent().getClassName()
       );
       assertEquals(
-        site ? "https://example.com/6" : null,
+        site ? "https://example.com/4" : null,
         opened.getDataString()
       );
     }

@@ -1,3 +1,20 @@
+# Tools 1.8.0 — Sky Meadow, Notes and whiteboard lock
+
+The Sky Meadow design follows a ChatGPT Images reference with a sky blue background, smiling sun, grassy edge and pastel tiles. Existing titles, shortcuts, order, label preferences and manual column limits are retained. The previous garden style becomes Sky Meadow. Coral postcard and Moon garden retain their palettes.
+
+Open **Web Shortcut**, add or edit a site, expand **Website symbol**, choose a symbol and save. There are 48 bundled Lucide symbols in six groups plus automatic selection. The Android resources and web imports come from the same catalog in `src/shortcut-symbols.json`. Run `node scripts/widget-icons.mjs` after changing the catalog. See the [Lucide license](../public/widgets/lucide-license.txt).
+
+The phone widget fits the actual shortcut count into the available width and height. It balances row lengths and removes the previous tile size cap. The standard six-across capacity and 24-site maximum remain. Four sites can fill one wide row or two rows in a square widget. These screenshots show the in-app preview.
+
+![Wide](verification/tools-1.8.0/meadow-wide.png)
+![Square](verification/tools-1.8.0/meadow-square.png)
+
+A tile sends the website address directly to Chrome if available or to Android's web link handler. Android may ask which browser to use or open an associated app. Tapping the surrounding background opens Tools. Open Tools once after updating to refresh pinned widgets. Launcher sizing and real browser handoff still need physical-device verification.
+
+Notes remembers only the selected record ID locally. After unlocking, it restores that note if available. Deleting it selects an available note. No note text or title is stored in this preference.
+
+Use the padlock in the whiteboard toolbar to suspend editing. Swiping the locked board scrolls the page. In full screen, a swipe moves the view. Unlocking restores the previous tool. This editing lock lasts while Whiteboard stays open.
+
 # Tools 1.7.1 — Web Garden tiles
 
 Install the signed update over Tools and open Web Shortcut → Customize your phone widget. The widget uses the same provider and shortcut preferences as 1.7.0. Existing widgets refresh from the saved configuration when Tools opens.
