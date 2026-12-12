@@ -123,13 +123,36 @@ public class WebGardenWidget extends AppWidgetProvider {
   }
 
   static RemoteViews views(Context c, int id, Bundle options) throws Exception {
+    int width = options.getInt(
+      AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH,
+      300
+    );
+    int height = options.getInt(
+      AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT,
+      120
+    );
+    int wide = options.getInt(
+      AppWidgetManager.OPTION_APPWIDGET_MAX_WIDTH,
+      width
+    );
+    int tall = options.getInt(
+      AppWidgetManager.OPTION_APPWIDGET_MAX_HEIGHT,
+      height
+    );
+    RemoteViews portrait = build(c, id, width, tall);
+    if (width == wide && height == tall) return portrait;
+    return new RemoteViews(build(c, id, wide, height), portrait);
+  }
+
+  private static RemoteViews build(
+    Context c,
+    int id,
+    int width,
+    int height
+  ) throws Exception {
     JSONObject settings = new JSONObject(prefs(c).getString("settings", "{}"));
     JSONArray links = new JSONArray(prefs(c).getString("links", "[]"));
-    int[] dimensions = layout(
-      options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 300),
-      options.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT, 120),
-      settings.optInt("columns", 0)
-    );
+    int[] dimensions = layout(width, height, settings.optInt("columns", 0));
     boolean night = "night".equals(settings.optString("theme")),
       post = "post".equals(settings.optString("theme"));
     int ink = Color.parseColor(
@@ -155,10 +178,34 @@ public class WebGardenWidget extends AppWidgetProvider {
     root.setTextColor(R.id.garden_title, ink);
     root.setTextColor(R.id.garden_empty, ink);
     root.setTextColor(R.id.garden_footer, ink);
-    int height = options.getInt(
-      AppWidgetManager.OPTION_APPWIDGET_MIN_HEIGHT,
-      120
+    Intent app = Intent.makeMainActivity(
+      new ComponentName(c, MainActivity.class)
+    ).addFlags(
+      Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED
     );
+    root.setOnClickPendingIntent(
+      R.id.garden_root,
+      PendingIntent.getActivity(
+        c,
+        id,
+        app,
+        PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT
+      )
+    );
+    root.setContentDescription(R.id.garden_root, "Open Tools");
+    int padding = height < 110 ? 4 : 8;
+    int available =
+      height - 2 * padding - (height >= 110 ? 12 : 0) - (height >= 85 ? 26 : 0);
+    int cellWidth = (width - 2 * padding) / dimensions[0];
+    int rowCount = Math.min(
+      dimensions[1],
+      Math.max(1, (links.length() + dimensions[0] - 1) / dimensions[0])
+    );
+    int cellHeight = available / rowCount;
+    int side = Math.min(84, Math.min(cellWidth, cellHeight) - 4);
+    float density = c.getResources().getDisplayMetrics().density;
+    int x = Math.round(Math.max(2, (cellWidth - side) / 2f) * density);
+    int y = Math.round(Math.max(2, (cellHeight - side) / 2f) * density);
     root.setViewVisibility(
       R.id.garden_footer,
       height < 110 ? android.view.View.GONE : android.view.View.VISIBLE
@@ -180,12 +227,26 @@ public class WebGardenWidget extends AppWidgetProvider {
       );
       for (int col = 0; col < dimensions[0]; col++) {
         int index = row * dimensions[0] + col;
-        if (index >= links.length()) break;
+        if (index >= links.length()) {
+          // Preserve the same column widths in a partial final row.
+          RemoteViews space = new RemoteViews(
+            c.getPackageName(),
+            R.layout.web_garden_space
+          );
+          line.addView(R.id.garden_row, space);
+          continue;
+        }
         JSONObject link = links.optJSONObject(index);
         if (link == null || !safeUrl(link.optString("url"))) continue;
         RemoteViews bubble = new RemoteViews(
           c.getPackageName(),
           R.layout.web_garden_bubble
+        );
+        bubble.setViewPadding(R.id.garden_cell, x, y, x, y);
+        bubble.setInt(
+          R.id.garden_bubble_root,
+          "setBackgroundResource",
+          night ? R.drawable.garden_tile_night : R.drawable.garden_tile
         );
         bubble.setImageViewBitmap(
           R.id.garden_bubble_icon,
@@ -244,10 +305,13 @@ public class WebGardenWidget extends AppWidgetProvider {
     Canvas canvas = new Canvas(result);
     Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
     int[] colors = {
-      0xffc9d6bc, 0xfff3c6b0, 0xfff4dda4, 0xffc5d7df, 0xffd8d6ad, 0xfff3c6b0,
+      0xff87deb5, 0xffff9f87, 0xffffd358, 0xff90cef7, 0xffceaff8, 0xffffafd0,
     };
     p.setColor(colors[index % colors.length]);
     canvas.drawCircle(64, 64, 61, p);
+    p.setColor(0xaaffffff);
+    canvas.drawCircle(34, 28, 7, p);
+    canvas.drawCircle(23, 42, 3, p);
     p.setColor(0xff263e35);
     p.setStrokeWidth(5);
     p.setStrokeJoin(Paint.Join.ROUND);

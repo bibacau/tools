@@ -395,93 +395,129 @@
 }
 
 .bubble-garden {
-  --garden-bg: #fff9e8;
+  --garden-bg: linear-gradient(135deg, #ffe18b, #7de2bc);
   --garden-ink: #263e35;
+  --tile: #fffef5;
+  --thread: #36795b88;
   position: relative;
+  isolation: isolate;
   background: var(--garden-bg);
   color: var(--garden-ink);
-  padding: 16px 12px 0;
-  border: 1px solid #c4ccb5;
-  border-radius: 26px;
-  box-shadow: 0 3px 0 #263e3510;
-  overflow: hidden;
+  padding: 8px;
+  border-radius: 22px;
+  outline: 1px dashed var(--thread);
+  outline-offset: -4px;
+  margin: auto;
+  container-type: inline-size;
 }
 .bubble-theme-post {
-  --garden-bg: #fff0e9;
+  --garden-bg: linear-gradient(135deg, #ffb28f, #ffa4c7);
   --garden-ink: #633c35;
+  --thread: #a64b4288;
 }
 .bubble-theme-night {
-  --garden-bg: #263e35;
+  --garden-bg: linear-gradient(135deg, #493d85, #142f47);
   --garden-ink: #fff9e8;
-  border-color: #708a70;
+  --tile: #354564;
+  --thread: #cab8ff;
+}
+.garden-open {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
 }
 .bubble-garden-heading {
   display: flex;
-  justify-content: space-between;
   align-items: center;
-  gap: 10px;
-  margin: 0 4px 14px;
+  gap: 5px;
+  padding: 0 5px;
+  pointer-events: none;
 }
 .bubble-garden-heading strong {
   font:
-    700 21px Georgia,
+    bold clamp(14px, 5cqw, 21px) Georgia,
     serif;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  flex: 1;
 }
-.garden-postmark {
-  display: grid;
-  place-items: center;
-  border: 1px dashed currentColor;
-  width: 26px;
-  height: 30px;
-  opacity: 0.6;
+.garden-flower {
+  color: #d43c35;
+  font-size: 19px;
+}
+.bubble-garden-heading img {
+  object-fit: contain;
 }
 .bubble-garden-links {
   display: grid;
   grid-template-columns: repeat(var(--bubble-columns), minmax(0, 1fr));
-  gap: 10px 4px;
+  gap: 5px;
+  padding: 3px 2px;
+  justify-items: center;
 }
-.bubble-garden .web-bubble {
+.bubble-garden button.web-bubble {
+  position: relative;
   display: flex;
-  flex-direction: column;
   align-items: center;
-  justify-content: start;
-  gap: 6px;
-  min-width: 0;
+  flex-direction: column;
+  justify-content: center;
   width: 100%;
-  min-height: 62px;
-  padding: 0 1px;
-  border: 0;
-  background: none;
-  box-shadow: none;
+  max-width: 84px;
+  aspect-ratio: 1;
+  min-width: 0;
+  min-height: 0;
+  padding: 2px;
+  background: var(--tile);
   color: var(--garden-ink);
-  text-align: center;
+  border-radius: 12px;
+  border: 1px solid #ffffff75;
+  box-shadow: 0 2px 0 #263e3526;
+  gap: 1px;
+  container-type: inline-size;
+}
+.bubble-garden button.web-bubble:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 0 #263e3533;
 }
 .web-bubble > span {
   display: grid;
   place-items: center;
-  background: #c9d6bc;
+  aspect-ratio: 1;
+  width: auto;
+  height: calc(100% - 13px);
+  max-height: 52px;
+  max-width: 100%;
+  background:
+    radial-gradient(circle at 26% 22%, #fff9 5%, transparent 6%),
+    var(--tint, #87deb5);
   color: #263e35;
   border-radius: 50%;
-  width: clamp(30px, 5vw, 52px);
-  height: clamp(30px, 5vw, 52px);
-  box-shadow: inset 0 0 0 1px #263e351a;
 }
-.web-bubble.bubble-1 > span,
-.web-bubble.bubble-5 > span {
-  background: #f3c6b0;
+.web-bubble > span:only-child {
+  height: 96%;
 }
-.web-bubble.bubble-2 > span {
-  background: #f4dda4;
+.web-bubble svg {
+  width: 55%;
+  height: 55%;
 }
-.web-bubble.bubble-3 > span {
-  background: #c5d7df;
+.bubble-1 {
+  --tint: #ff9f87;
 }
-.web-bubble.bubble-4 > span {
-  background: #d8d6ad;
+.bubble-2 {
+  --tint: #ffd358;
+}
+.bubble-3 {
+  --tint: #90cef7;
+}
+.bubble-4 {
+  --tint: #ceaff8;
+}
+.bubble-5 {
+  --tint: #ffafd0;
 }
 .bubble-garden .web-bubble small {
-  font-size: 10px;
+  font-size: clamp(9px, 24cqw, 12px);
   line-height: 1.2;
   width: 100%;
   white-space: nowrap;
@@ -490,26 +526,15 @@
   color: inherit;
 }
 .garden-foot {
-  height: 34px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin: 0 2px;
-}
-.garden-foot span {
-  font-size: 7px;
+  text-align: center;
+  font: bold 9px/16px system-ui;
   letter-spacing: 1px;
-  opacity: 0.65;
-}
-.garden-foot img {
-  width: 52px;
-  height: 42px;
-  object-fit: contain;
-  transform: translateY(-3px);
+  pointer-events: none;
 }
 .garden-empty {
   font-size: 12px;
   min-height: 40px;
+  pointer-events: none;
 }
 .widget-preview-controls {
   display: flex;
@@ -522,19 +547,6 @@
 }
 .web-widget-settings > .form-grid {
   margin-top: 20px;
-}
-@media (max-width: 620px) {
-  .bubble-garden {
-    padding: 12px 8px 0;
-    border-radius: 22px;
-  }
-  .web-bubble > span {
-    width: 36px;
-    height: 36px;
-  }
-  .bubble-garden-heading strong {
-    font-size: 18px;
-  }
 }
 .widget-customize-summary {
   font:
@@ -560,4 +572,20 @@
   --panel: #fffdf6;
   --bg: #f5f3e8;
   --accent: #365d42;
+}
+.garden-viewport {
+  overflow: auto;
+  padding: 3px 0;
+}
+.garden-viewport .bubble-garden {
+  display: flex;
+  flex-direction: column;
+  max-width: none;
+}
+.garden-viewport .bubble-garden-links {
+  flex: 1;
+  align-items: center;
+}
+.garden-viewport .garden-open:focus-visible {
+  outline-offset: -5px;
 }

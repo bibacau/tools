@@ -1,4 +1,6 @@
-<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/garden_bubble_root" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center" android:padding="1dp">
- <ImageView android:id="@+id/garden_bubble_icon" android:layout_width="36dp" android:layout_height="36dp" android:scaleType="fitCenter" android:contentDescription=""/>
- <TextView android:id="@+id/garden_bubble_label" android:layout_width="match_parent" android:layout_height="18dp" android:gravity="center" android:textSize="10sp" android:singleLine="true" android:ellipsize="end"/>
-</LinearLayout>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/garden_cell" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent">
+  <LinearLayout android:id="@+id/garden_bubble_root" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center" android:padding="1dp">
+    <ImageView android:id="@+id/garden_bubble_icon" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:scaleType="fitCenter" android:contentDescription="" />
+    <TextView android:id="@+id/garden_bubble_label" android:layout_width="match_parent" android:layout_height="14dp" android:gravity="center" android:textSize="10sp" android:singleLine="true" android:ellipsize="end" />
+  </LinearLayout>
+</FrameLayout>

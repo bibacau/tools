@@ -1,3 +1,17 @@
+# Tools 1.7.1 — Web Garden tiles
+
+Install the signed update over Tools and open Web Shortcut → Customize your phone widget. The widget uses the same provider and shortcut preferences as 1.7.0. Existing widgets refresh from the saved configuration when Tools opens.
+
+Each website gets a rounded square with a glossy bubble. Tap the icon, name or tile padding to open the website. Tap the title, snail, border, gaps or unused space to open Tools. In the in-app preview the background takes you to the home page. The regular Web tab stays in place when you tap its background.
+
+The garden has a stitched edge and three gradients. A standard four-column, two-row space fits six shortcuts across. Wider and taller layouts accommodate up to 24 sites. The final row preserves its empty positions. Portrait and landscape layouts use the dimensions reported by the Android launcher, which may vary by phone.
+
+Robolectric tests dispatched taps on a seven-link widget, including the partial second row, and checked the destination activities. Browser previews use simulated dimensions. Physical launcher behavior and browser handoff still need a phone test.
+
+![Garden preview](verification/tools-1.7.1/garden-4x2.png)
+![Moon preview](verification/tools-1.7.1/garden-4x3.png)
+![Postcard preview](verification/tools-1.7.1/garden-5x2.png)
+
 # Tools 1.7.0 — Sketchbook, recording review and Web Garden
 
 This release updates the existing `com.bibacau.personalos.next` app, versionCode 10, using its original pinned signing certificate. Install over Tools/Personal OS Next; do not uninstall it. Existing notes, rules, boards, recordings, shortcuts and themes retain their storage and identity. The original Personal OS 1.1.0 APK is unchanged.

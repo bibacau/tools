@@ -39,6 +39,8 @@ export function BubbleGarden({
   labels = true,
   columns = 6,
   rows = 1,
+  previewWidth,
+  previewHeight,
 }: {
   links: any[];
   title: string;
@@ -46,18 +48,30 @@ export function BubbleGarden({
   labels?: boolean;
   columns?: number;
   rows?: number;
+  previewWidth?: number;
+  previewHeight?: number;
 }) {
   const [error, setError] = useState("");
   return (
     <div
       className={"bubble-garden bubble-theme-" + theme}
-      style={{ "--bubble-columns": columns } as any}
+      style={
+        {
+          "--bubble-columns": columns,
+          width: previewWidth,
+          minHeight: previewHeight,
+        } as any
+      }
     >
+      {previewWidth && (
+        <a className="garden-open" href="/" aria-label="Open Tools home" />
+      )}
       <div className="bubble-garden-heading">
-        <strong>{title}</strong>
-        <span className="garden-postmark" aria-hidden="true">
+        <span aria-hidden="true" className="garden-flower">
           ✿
         </span>
+        <strong>{title}</strong>
+        <img src="/widgets/snail.png" alt="" width="42" height="30" />
       </div>
       <div className="bubble-garden-links">
         {links.slice(0, columns * rows).map((link, i) => {
@@ -65,7 +79,7 @@ export function BubbleGarden({
           return (
             <button
               key={link.id}
-              className={"web-link web-bubble bubble-" + (i % 6)}
+              className={"web-bubble bubble-" + (i % 6)}
               aria-label={link.name}
               title={link.url}
               onClick={() =>
@@ -86,8 +100,7 @@ export function BubbleGarden({
         </p>
       )}
       <div className="garden-foot">
-        <span>YOUR LITTLE CORNER OF THE WEB</span>
-        <img src="/widgets/snail.png" alt="" width="52" height="42" />
+        <span aria-hidden="true">✦ · ✿ · TOOLS · ✿ · ✦</span>
       </div>
       {error && <p role="alert">{error}</p>}
     </div>
@@ -137,8 +150,9 @@ export default function WebWidgetSettings() {
       </div>
       <p className="subtle">
         Six bubbles across at the standard 2 rows × 4 columns size. Resizing
-        changes the number of bubbles; larger widgets can show more rows. Up to
-        24 shortcuts use their saved order.
+        changes the number of bubbles. Larger widgets can show more rows. Up to
+        24 shortcuts use their saved order. Tap anywhere on a tile to open its
+        website. Tap the garden around the tiles to open Tools.
       </p>
       <div className="widget-preview-controls">
         <label>
@@ -154,14 +168,18 @@ export default function WebWidgetSettings() {
           {layout.columns} bubbles across · up to {layout.capacity} shortcuts
         </span>
       </div>
-      <BubbleGarden
-        links={widgetLinks()}
-        title={settings.title}
-        theme={settings.theme}
-        labels={settings.labels}
-        columns={layout.columns}
-        rows={layout.rows}
-      />
+      <div className="garden-viewport">
+        <BubbleGarden
+          links={widgetLinks()}
+          title={settings.title}
+          theme={settings.theme}
+          labels={settings.labels}
+          columns={layout.columns}
+          rows={layout.rows}
+          previewWidth={width}
+          previewHeight={height}
+        />
+      </div>
       <div className="form-grid">
         <label>
           Widget theme

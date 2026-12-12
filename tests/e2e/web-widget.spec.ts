@@ -11,6 +11,8 @@ test("Web Garden customization, six-bubble preview, resizing, icon selection and
     ["Learn", "example.com"],
     ["Mail", "mail.google.com"],
     ["Maps", "maps.google.com"],
+    ["Code", "github.com"],
+    ["Chat", "example.org"],
   ]) {
     await page.getByLabel("Website", { exact: true }).fill(url);
     await page.getByLabel("Name", { exact: true }).fill(name);
@@ -43,6 +45,21 @@ test("Web Garden customization, six-bubble preview, resizing, icon selection and
   await expect(settings.locator(".bubble-garden-heading")).toContainText(
     "My little garden",
   );
+  const garden = settings.locator(".bubble-garden");
+  for (const preset of ["2x2", "4x2", "4x3", "5x2"]) {
+    await settings.getByLabel("Preview size").selectOption(preset);
+    await settings
+      .getByLabel("Widget theme")
+      .selectOption(
+        preset === "4x3" ? "night" : preset === "4x2" ? "garden" : "post",
+      );
+    await expect(garden.locator(".web-bubble")).toHaveCount(
+      preset === "2x2" ? 3 : preset === "4x2" ? 6 : 8,
+    );
+    await garden.screenshot({ path: "test-results/garden-" + preset + ".png" });
+    const tile = await garden.locator(".web-bubble").first().boundingBox();
+    expect(Math.abs(tile!.height - tile!.width)).toBeLessThan(2);
+  }
   await page.screenshot({
     path: "test-results/web-garden-widget-mobile.png",
     fullPage: true,
@@ -62,4 +79,6 @@ test("Web Garden customization, six-bubble preview, resizing, icon selection and
       () => document.documentElement.scrollWidth <= innerWidth,
     ),
   ).toBe(true);
+  await garden.locator(".garden-open").click({ position: { x: 20, y: 12 } });
+  await expect(page).toHaveURL(/\/$/);
 });

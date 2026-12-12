@@ -127,7 +127,7 @@ public class WebGardenWidgetTest {
         (LinearLayout) view.findViewById(R.id.garden_rows)
       ).getChildAt(0)
     ).getChildAt(0);
-    button.performClick();
+    button.findViewById(R.id.garden_bubble_root).performClick();
     Intent opened = Shadows.shadowOf((Application) c).getNextStartedActivity();
     assertNotNull(opened);
     assertEquals(
@@ -135,6 +135,64 @@ public class WebGardenWidgetTest {
       opened.getComponent().getClassName()
     );
     assertEquals("https://example.com/0", opened.getDataString());
+  }
+
+  @Test
+  public void gapsAndUnusedCellsOpenToolsWhileLabelsAndIconsOpenTheWebsite() throws Exception {
+    WebGardenWidget.configure(c, links(7), new JSONObject());
+    View root = WebGardenWidget.views(c, 5, size(300, 220)).apply(
+      c,
+      new FrameLayout(c)
+    );
+    Activity host = Robolectric.buildActivity(Activity.class).setup().get();
+    host.setContentView(root);
+    root.measure(
+      View.MeasureSpec.makeMeasureSpec(300, View.MeasureSpec.EXACTLY),
+      View.MeasureSpec.makeMeasureSpec(220, View.MeasureSpec.EXACTLY)
+    );
+    root.layout(0, 0, 300, 220);
+    LinearLayout rows = root.findViewById(R.id.garden_rows);
+    LinearLayout last = (LinearLayout) rows.getChildAt(1);
+    assertEquals(6, last.getChildCount());
+    View tile = last.findViewById(R.id.garden_bubble_root);
+    assertTrue(
+      tile.getWidth() > 32 && Math.abs(tile.getWidth() - tile.getHeight()) <= 2
+    );
+    for (View target : new View[] {
+      last.getChildAt(2),
+      last.getChildAt(0),
+      root.findViewById(R.id.garden_title),
+      tile.findViewById(R.id.garden_bubble_icon),
+      tile.findViewById(R.id.garden_bubble_label),
+    }) {
+      int[] pos = new int[2];
+      target.getLocationInWindow(pos);
+      int[] offset = new int[2];
+      root.getLocationInWindow(offset);
+      pos[0] -= offset[0];
+      pos[1] -= offset[1];
+      int x =
+        pos[0] + (target == last.getChildAt(0) ? 1 : target.getWidth() / 2);
+      int y = pos[1] + target.getHeight() / 2;
+      for (int action : new int[] { 0, 1 })
+        root.dispatchTouchEvent(
+          android.view.MotionEvent.obtain(0, 0, action, x, y, 0)
+        );
+      Shadows.shadowOf(android.os.Looper.getMainLooper()).idle();
+      Intent opened = Shadows.shadowOf(
+        (Application) c
+      ).getNextStartedActivity();
+      assertNotNull(opened);
+      boolean site = target.getParent() == tile;
+      assertEquals(
+        (site ? WebShortcutActivity.class : MainActivity.class).getName(),
+        opened.getComponent().getClassName()
+      );
+      assertEquals(
+        site ? "https://example.com/6" : null,
+        opened.getDataString()
+      );
+    }
   }
 
   @Test
